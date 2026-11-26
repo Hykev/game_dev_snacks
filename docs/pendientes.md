@@ -13,7 +13,7 @@ El loop completo comprar → comer → tazo → vender → baño → dormir → 
 Se hace por pasos (GDD 5.1):
 
 1. **Hecho:** máquina gris 4×5 (`scenes/world/vending/`), modo MÁQUINA con cámara fija (Q para alejarse), outline compartido con la mesa (`Outline`), cursor compartido (`ScreenCursor`), carrito en `GameState` (máx. 6, no se guarda), LCD grande con la lista y botón OK que paga. TEMPORAL: lo pagado va directo al inventario (si no hay lugar, se queda en el carrito) hasta que exista la bandeja.
-2. **Teclado:** clic → zoom a él; botones de números y OK; pantalla chica con el código; comprar por código; código secreto 0-4-2-0. Falta decidir cómo se teclean las casillas (A1…E4) con un teclado de solo números.
+2. **Hecho:** teclado A–E + 0–9 + borrar + OK generado desde una tabla (`KEYPAD_LAYOUT`); clic en una tecla desde el frente hace zoom (Q o clic fuera vuelve; el HUD dice «Q · Volver»); pantalla chica con lo tecleado; «A1 OK» agrega y paga; OK sin código paga el carrito; códigos secretos como datos (`SecretCodeData` en `data/secret_codes/`, ej. `DEBE`). Falta: la recompensa de cada código y recordar cuáles ya se usaron (guardado), y esconderlos en el apartamento.
 3. **Bandeja:** lo pagado cae a la bandeja (guardada en `GameState`); cursor al borde de abajo → la cámara baja a la bandeja; al borde de arriba → vuelve al frente (sin clic, estilo FNAF 1); clic abre la bandeja y E guarda en el inventario. Comprar ya no exigirá lugar en el inventario.
 4. **Con el modelo final:** las bolsas caen una por una; vidrio; pantalla con fuente pixel art (revisar que se lea a 640×360).
 

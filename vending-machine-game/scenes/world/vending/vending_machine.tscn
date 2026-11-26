@@ -34,17 +34,21 @@ albedo_color = Color(0.2, 0.2, 0.23, 1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_keypad"]
 material = SubResource("Mat_keypad")
-size = Vector2(0.38, 0.4)
+size = Vector2(0.38, 0.46)
+
+[sub_resource type="QuadMesh" id="QuadMesh_code_screen"]
+material = SubResource("Mat_screen")
+size = Vector2(0.32, 0.06)
 
 [sub_resource type="StandardMaterial3D" id="Mat_ok"]
 albedo_color = Color(0.2, 0.65, 0.3, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_ok"]
 material = SubResource("Mat_ok")
-size = Vector3(0.14, 0.07, 0.04)
+size = Vector3(0.24, 0.05, 0.02)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ok"]
-size = Vector3(0.15, 0.08, 0.06)
+size = Vector3(0.25, 0.058, 0.04)
 
 [sub_resource type="StandardMaterial3D" id="Mat_tray"]
 albedo_color = Color(0.05, 0.05, 0.06, 1)
@@ -91,21 +95,32 @@ horizontal_alignment = 0
 vertical_alignment = 0
 
 [node name="Keypad" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.37, 1.16, 0.402)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.37, 1.14, 0.402)
 mesh = SubResource("QuadMesh_keypad")
 
-[node name="KeypadLabel" type="Label3D" parent="Keypad"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0.003)
+[node name="CodeScreen" type="MeshInstance3D" parent="Keypad"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0.001)
+mesh = SubResource("QuadMesh_code_screen")
+
+[node name="CodeLabel" type="Label3D" parent="Keypad"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0.003)
 pixel_size = 0.001
-text = "TECLADO (pronto)"
-font_size = 22
-outline_size = 4
+modulate = Color(0.55, 1, 0.6, 1)
+text = "_"
+font_size = 34
+outline_size = 0
+
+[node name="KeyGrid" type="Marker3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2425, 1.25, 0.415)
 
 [node name="ConfirmButton" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.37, 1.02, 0.43)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4125, 1.01, 0.415)
 collision_layer = 4
 collision_mask = 0
 script = ExtResource("3_button")
+action = &"confirm"
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="ConfirmButton"]
 mesh = SubResource("BoxMesh_ok")
@@ -114,10 +129,10 @@ mesh = SubResource("BoxMesh_ok")
 shape = SubResource("BoxShape3D_ok")
 
 [node name="Label3D" type="Label3D" parent="ConfirmButton"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.025)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.011)
 pixel_size = 0.001
 text = "OK"
-font_size = 36
+font_size = 32
 outline_size = 6
 
 [node name="Tray" type="MeshInstance3D" parent="."]
@@ -135,6 +150,14 @@ outline_size = 4
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 1.45)
 fov = 70.0
+
+[node name="FrontView" type="Marker3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 1.45)
+
+[node name="KeypadView" type="Marker3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.37, 1.16, 0.9)
 
 [node name="StandPoint" type="Marker3D" parent="."]
 unique_name_in_owner = true

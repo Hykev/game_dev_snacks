@@ -31,6 +31,10 @@ var _toast_tween: Tween
 # del Input Map en vez de escribirlas fijas, para respetar si se reasignan.
 var _interact_key_name := ""
 var _stand_up_key_name := ""
+# Modo actual del jugador y si la máquina está de cerca (teclado): juntos
+# deciden qué pista de teclas se muestra abajo.
+var _player_mode := 0
+var _machine_zoomed := false
 
 
 func _ready() -> void:
@@ -53,6 +57,7 @@ func _ready() -> void:
 	EventBus.shines_changed.connect(_refresh_currencies.unbind(1))
 	EventBus.inventory_changed.connect(_on_inventory_changed)
 	EventBus.player_mode_changed.connect(_on_player_mode_changed)
+	EventBus.machine_view_changed.connect(_on_machine_view_changed)
 	# Valores iniciales: leemos una vez al arrancar; después, solo señales.
 	_refresh_currencies()
 	_on_inventory_changed()
@@ -94,14 +99,28 @@ func _show_toast(text: String) -> void:
 ## El punto de mira solo tiene sentido al caminar (GDD 11: en la mesa no
 ## hay). Sentado (mesa o baño) se recuerda cómo levantarse.
 func _on_player_mode_changed(mode: int) -> void:
+	_player_mode = mode
 	_crosshair.visible = mode == Player.Mode.WALK
-	var seated := mode == Player.Mode.TABLE or mode == Player.Mode.BATHROOM
-	if mode == Player.Mode.MACHINE:
+	_refresh_hint()
+
+
+func _on_machine_view_changed(zoomed: bool) -> void:
+	_machine_zoomed = zoomed
+	_refresh_hint()
+
+
+## Pista de teclas abajo: cómo levantarse (mesa, baño), alejarse de la
+## máquina o, con el teclado de cerca, volver al frente.
+func _refresh_hint() -> void:
+	var seated := _player_mode == Player.Mode.TABLE or _player_mode == Player.Mode.BATHROOM
+	if _player_mode == Player.Mode.MACHINE and _machine_zoomed:
+		_hint_label.text = "%s · %s" % [_stand_up_key_name, tr("Volver")]
+	elif _player_mode == Player.Mode.MACHINE:
 		_hint_label.text = "%s · %s\n%s" % [_stand_up_key_name, tr("Alejarse"),
 				tr("Clic izq.: agregar · Clic der.: quitar · OK: pagar")]
 	else:
 		_hint_label.text = "%s · %s" % [_stand_up_key_name, tr("Levantarse")]
-	_hint_label.visible = seated or mode == Player.Mode.MACHINE
+	_hint_label.visible = seated or _player_mode == Player.Mode.MACHINE
 
 
 ## Arriba a la izquierda: «Día 4 · 15:30» (GDD 11). Los días para el

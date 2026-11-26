@@ -54,9 +54,9 @@ res://
   systems/         loot_system.gd, economy.gd, stats.gd, objective_system.gd
   data/
     resources/     definiciones de clase (snack_data.gd, tazo_data.gd, upgrade_data.gd…)
-    snacks/  series/  tazos/<serie>/  upgrades/  chapters/   (*.tres)
+    snacks/  series/  tazos/<serie>/  secret_codes/  upgrades/  chapters/   (*.tres)
   scenes/
-    main/  world/  world/interactables/  player/  eating/  ui/
+    main/  world/  world/interactables/  world/vending/  player/  eating/  shared/  ui/
   assets/          models/  textures/  audio/music/  audio/sfx/  fonts/
   dialogue/        *.dialogue (plugin Dialogue Manager)
   localization/    strings.csv (todo texto visible pasa por tr())

@@ -37,6 +37,11 @@ signal notification_requested(text: String)
 @warning_ignore("unused_signal")
 signal machine_view_requested(view_camera: Camera3D, stand_point: Node3D)
 
+## La cámara de la máquina cambió de vista: `zoomed` = true de cerca (el
+## teclado); false al frente. El HUD cambia la pista de Q («Volver»).
+@warning_ignore("unused_signal")
+signal machine_view_changed(zoomed: bool)
+
 ## Cambió el carrito de la máquina (agregar, quitar o pagar). La pantalla
 ## de la máquina se redibuja.
 @warning_ignore("unused_signal")

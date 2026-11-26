@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/world/vending/machine_button.gd" id="1_button"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_key"]
+albedo_color = Color(0.75, 0.75, 0.78, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_key"]
+material = SubResource("Mat_key")
+size = Vector3(0.07, 0.05, 0.02)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_key"]
+size = Vector3(0.08, 0.058, 0.04)
+
+[node name="MachineKey" type="StaticBody3D"]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("1_button")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_key")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_key")
+
+[node name="Label3D" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.011)
+pixel_size = 0.001
+modulate = Color(0.1, 0.1, 0.12, 1)
+text = "A"
+font_size = 30
+outline_size = 0

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SecretCodeData" format=3]
+
+[ext_resource type="Script" path="res://data/resources/secret_code_data.gd" id="1_code"]
+
+[resource]
+script = ExtResource("1_code")
+id = &"debe"
+code = "DEBE"
+message = "Lo que se DEBE, se paga.
+—Azar"
+hiding_place = "Prueba del prototipo: aún no está escondido."

@@ -187,7 +187,7 @@ Diez sistemas cubren todo el juego. Cada uno se describe con lo mínimo para pro
   1. **Acercarse:** con E frente a la máquina, la cámara pasa a una vista fija de su frente (modo MÁQUINA) y el cursor queda libre. Q para alejarse.
   2. **Elegir:** cada casilla muestra su snack en 3D detrás del vidrio. Al pasar el cursor encima, el snack se resalta con un *outline* (hover). Clic izquierdo lo agrega al carrito; clic derecho quita uno.
   3. **Carrito:** la pantalla grande de la máquina (un LCD a la derecha, más grande que uno real para que el texto se lea) muestra la lista escrita (nombre × cantidad y precio), el total y el dinero actual. Máximo 6 snacks en el carrito (mejorable más adelante). No se puede agregar más de lo que hay en stock ni casillas bloqueadas.
-  4. **Teclado:** debajo del LCD grande, con una pantalla chica que muestra el código tecleado. Clic en el teclado hace zoom a él; tiene números y OK. Con un código se compra desde ahí, y sirve para los easter eggs (código secreto 0-4-2-0, sección 13).
+  4. **Teclado:** debajo del LCD grande, con una pantalla chica que muestra lo tecleado. Tiene letras A–E (filas), números 0–9, borrar y OK, como una máquina real. Un clic en el teclado hace zoom a él (Q o un clic fuera vuelve al frente). Teclear una casilla y OK (ej. «A1 OK») agrega ese snack y termina la compra. También sirve para los **códigos secretos** (sección 13).
   5. **Pagar:** el botón OK del teclado termina la compra (se puede presionar también desde la vista frontal, sin zoom). Cobra automáticamente del dinero actual; lo que no alcanza se queda en el carrito. La tarjeta BanCruel (crédito) se integrará cuando exista.
   6. **Bandeja:** los snacks pagados caen uno por uno a la bandeja de abajo. Para verla basta llevar el cursor al borde de abajo de la pantalla: la cámara baja a la bandeja sin hacer clic; al borde de arriba vuelve al frente (como las cámaras de *FNAF 1*). Clic en la bandeja la abre; con E se guardan en el inventario de uno en uno. Si el inventario está lleno, el snack se queda en la bandeja hasta que haya lugar (por eso comprar no exige espacio libre).
   - Técnica: el hover, el outline y el clic usan el mismo cursor que la mesa (`ScreenCursor`, que da una "posición de cursor" y no el ratón directo), así funciona igual con control. El outline (`Outline`) es el mismo para la máquina y los snacks de la mesa. La pantalla del carrito es un `Label3D` sobre el modelo.
@@ -782,7 +782,7 @@ Secretos baratos de hacer (un objeto, una frase o una condición) que premian ex
 | Trébol de cuatro hojas | Regar la planta de la ventana 7 días seguidos | Florece un trébol: +4 % suerte permanente (guiño a CloverPit) |
 | Rasca y gana | Revisar el correo bajo la puerta el día 13 | Un boleto de rasca y gana que se rasca con el ratón (guiño a Scritchy Scratchy) |
 | La factura | Abrir el refri en el cap. 3 | Una factura pegada: «Bills must be paid» (guiño directo) |
-| Código secreto | Teclear 0-4-2-0 en la máquina | Cae un snack de «Sabor Misterioso» con una frase rara del desarrollador |
+| Códigos secretos | Teclear en la máquina un código escondido en el apartamento (ver abajo) | Cada código tiene su efecto: la pantalla muestra un mensaje y, según el código, cae un snack de «Sabor Misterioso», sale una frase rara del desarrollador, etc. |
 | Canal 404 | Cambiar 30 veces de canal en la TV | Canal de estática con un mensaje oculto de Azar sobre su pasado |
 | 3:33 | Seguir despierto a las 03:33 (requiere Insomnio Productivo) | La máquina habla sola y te da 33 Brillos |
 | Vecino enojado | Agitar snacks con mucho ruido después de las 00:00 | Golpes en la pared y una nota bajo la puerta |
@@ -791,6 +791,14 @@ Secretos baratos de hacer (un objeto, una frase o una condición) que premian ex
 | Tazo del desarrollador | Final secreto (100 % de álbumes) | Tazo dorado con tu cara en pixel art |
 
 Cada uno de estos 12 secretos da además un tazo para la página **Secretos** del álbum, que aparece con casillas «???» desde el inicio para que el jugador sepa que existen.
+
+**Códigos secretos de la máquina:**
+
+- Se escriben con las teclas de la máquina: letras **A–E** y números **0–9** (ej. `DEBE`, `BEBE`, `CAFE` no sirve porque no hay F). No pueden ser iguales a una casilla (A1…E4), porque esa combinación compra.
+- Están **escondidos en el apartamento**: notas pegadas, pósters, el reverso de un tazo, un comercial de la TV, el periódico del baño, una nota del repartidor… Encontrarlos es parte de explorar.
+- Cada código es un dato (`SecretCodeData`, un `.tres` en `data/secret_codes/`) con su texto, su mensaje en pantalla y dónde está escondido (nota para el equipo). Agregar códigos no requiere programar.
+- Habrá varios; algunos solo muestran un mensaje y otros dan algo una sola vez (snack de «Sabor Misterioso», tazo de la página Secretos). El juego recuerda cuáles ya se usaron.
+- Prototipo: `DEBE` («Lo que se DEBE, se paga.») solo muestra un mensaje.
 
 ### Logros de Steam (propuesta de 23)
 
