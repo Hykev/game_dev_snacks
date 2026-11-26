@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/world/vending/machine_slot.gd" id="1_slot"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_snack"]
+size = Vector3(0.12, 0.12, 0.05)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cell"]
+size = Vector3(0.16, 0.22, 0.08)
+
+[node name="MachineSlot" type="StaticBody3D"]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("1_slot")
+
+[node name="SnackMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+mesh = SubResource("BoxMesh_snack")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_cell")
+
+[node name="Label3D" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.045, 0.01)
+pixel_size = 0.001
+text = "A1"
+font_size = 22
+outline_size = 6
+vertical_alignment = 0

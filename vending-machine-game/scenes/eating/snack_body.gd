@@ -57,10 +57,11 @@ func take_bite() -> bool:
 	return bites_left <= 0
 
 
-## Resaltado simple mientras el cursor lo señala. El outline real llega
-## junto con la máquina 3D.
+## Resaltado mientras el cursor lo señala: contorno (el mismo de la
+## máquina) y nombre en amarillo.
 func set_hovered(hovered: bool) -> void:
 	_label.modulate = LABEL_HOVER_COLOR if hovered else LABEL_COLOR
+	Outline.set_enabled(_mesh, hovered)
 
 
 ## La mesa avisa si el snack está sobre ella. Fuera de la mesa se puede

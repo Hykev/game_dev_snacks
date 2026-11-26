@@ -10,8 +10,12 @@ El loop completo comprar → comer → tazo → vender → baño → dormir → 
 
 ## Siguiente: máquina 3D (último paso del prototipo gris)
 
-- **Máquina 3D (GDD 5.1):** reemplaza el panel 2D (`scenes/ui/vending/`). Modo MÁQUINA con cámara fija frente a ella; snacks visibles por casilla; hover con **outline** y clic izq/der al carrito; pantalla con la lista; pago con objetos (ranura/lector); bandeja que se vacía con E. Comprar ya no exigirá espacio en el inventario (los snacks esperan en la bandeja). Reutilizar el cursor del `GrabController` de la mesa.
-- El **outline** debe servir también para los snacks de la mesa (hoy solo ponen su nombre amarillo).
+Se hace por pasos (GDD 5.1):
+
+1. **Hecho:** máquina gris 4×5 (`scenes/world/vending/`), modo MÁQUINA con cámara fija (Q para alejarse), outline compartido con la mesa (`Outline`), cursor compartido (`ScreenCursor`), carrito en `GameState` (máx. 6, no se guarda), LCD grande con la lista y botón OK que paga. TEMPORAL: lo pagado va directo al inventario (si no hay lugar, se queda en el carrito) hasta que exista la bandeja.
+2. **Teclado:** clic → zoom a él; botones de números y OK; pantalla chica con el código; comprar por código; código secreto 0-4-2-0. Falta decidir cómo se teclean las casillas (A1…E4) con un teclado de solo números.
+3. **Bandeja:** lo pagado cae a la bandeja (guardada en `GameState`); cursor al borde de abajo → la cámara baja a la bandeja; al borde de arriba → vuelve al frente (sin clic, estilo FNAF 1); clic abre la bandeja y E guarda en el inventario. Comprar ya no exigirá lugar en el inventario.
+4. **Con el modelo final:** las bolsas caen una por una; vidrio; pantalla con fuente pixel art (revisar que se lea a 640×360).
 
 ## Guardado y envíos (pendientes menores)
 

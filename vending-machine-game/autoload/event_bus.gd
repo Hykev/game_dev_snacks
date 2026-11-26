@@ -32,9 +32,15 @@ signal machine_stock_changed()
 @warning_ignore("unused_signal")
 signal notification_requested(text: String)
 
-## El jugador usó la máquina expendedora; el panel de compra se abre.
+## El jugador usó la máquina expendedora: pasa al modo MÁQUINA con la
+## cámara fija de la máquina y, al alejarse, aparece en `stand_point`.
 @warning_ignore("unused_signal")
-signal vending_machine_opened()
+signal machine_view_requested(view_camera: Camera3D, stand_point: Node3D)
+
+## Cambió el carrito de la máquina (agregar, quitar o pagar). La pantalla
+## de la máquina se redibuja.
+@warning_ignore("unused_signal")
+signal cart_changed()
 
 ## Se abrió (true) o cerró (false) un panel que necesita el ratón (máquina,
 ## y después teléfono, álbum…). El jugador lo usa para dejar de moverse y

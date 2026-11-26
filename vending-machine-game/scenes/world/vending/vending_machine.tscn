@@ -1,0 +1,149 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/world/vending/vending_machine.gd" id="1_machine"]
+[ext_resource type="Script" path="res://scenes/world/interactables/interactable.gd" id="2_interactable"]
+[ext_resource type="Script" path="res://scenes/world/vending/machine_button.gd" id="3_button"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_cabinet"]
+albedo_color = Color(0.32, 0.33, 0.38, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cabinet"]
+material = SubResource("Mat_cabinet")
+size = Vector3(1.2, 2, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cabinet"]
+size = Vector3(1.2, 2, 0.8)
+
+[sub_resource type="StandardMaterial3D" id="Mat_window"]
+albedo_color = Color(0.08, 0.1, 0.14, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_window"]
+material = SubResource("Mat_window")
+size = Vector2(0.74, 1.24)
+
+[sub_resource type="StandardMaterial3D" id="Mat_screen"]
+shading_mode = 0
+albedo_color = Color(0.02, 0.07, 0.04, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_screen"]
+material = SubResource("Mat_screen")
+size = Vector2(0.38, 0.52)
+
+[sub_resource type="StandardMaterial3D" id="Mat_keypad"]
+albedo_color = Color(0.2, 0.2, 0.23, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_keypad"]
+material = SubResource("Mat_keypad")
+size = Vector2(0.38, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="Mat_ok"]
+albedo_color = Color(0.2, 0.65, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ok"]
+material = SubResource("Mat_ok")
+size = Vector3(0.14, 0.07, 0.04)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ok"]
+size = Vector3(0.15, 0.08, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="Mat_tray"]
+albedo_color = Color(0.05, 0.05, 0.06, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_tray"]
+material = SubResource("Mat_tray")
+size = Vector2(0.74, 0.28)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
+size = Vector3(1.3, 2.1, 0.9)
+
+[node name="VendingMachine" type="StaticBody3D"]
+script = ExtResource("1_machine")
+
+[node name="Cabinet" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("BoxMesh_cabinet")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("BoxShape3D_cabinet")
+
+[node name="Window" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.21, 1.33, 0.402)
+mesh = SubResource("QuadMesh_window")
+
+[node name="SlotGrid" type="Marker3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.465, 1.8, 0.44)
+
+[node name="CartScreen" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.37, 1.69, 0.402)
+mesh = SubResource("QuadMesh_screen")
+
+[node name="CartLabel" type="Label3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.195, 1.935, 0.405)
+pixel_size = 0.0012
+modulate = Color(0.55, 1, 0.6, 1)
+text = "CARRITO"
+font_size = 26
+outline_size = 0
+horizontal_alignment = 0
+vertical_alignment = 0
+
+[node name="Keypad" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.37, 1.16, 0.402)
+mesh = SubResource("QuadMesh_keypad")
+
+[node name="KeypadLabel" type="Label3D" parent="Keypad"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0.003)
+pixel_size = 0.001
+text = "TECLADO (pronto)"
+font_size = 22
+outline_size = 4
+
+[node name="ConfirmButton" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.37, 1.02, 0.43)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("3_button")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ConfirmButton"]
+mesh = SubResource("BoxMesh_ok")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ConfirmButton"]
+shape = SubResource("BoxShape3D_ok")
+
+[node name="Label3D" type="Label3D" parent="ConfirmButton"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.025)
+pixel_size = 0.001
+text = "OK"
+font_size = 36
+outline_size = 6
+
+[node name="Tray" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.21, 0.36, 0.402)
+mesh = SubResource("QuadMesh_tray")
+
+[node name="TrayLabel" type="Label3D" parent="Tray"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.003)
+pixel_size = 0.001
+text = "BANDEJA (pronto)"
+font_size = 22
+outline_size = 4
+
+[node name="ViewCamera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 1.45)
+fov = 70.0
+
+[node name="StandPoint" type="Marker3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.2)
+
+[node name="Interactable" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+script = ExtResource("2_interactable")
+prompt_text = "Usar la máquina"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Interactable"]
+shape = SubResource("BoxShape3D_interact")

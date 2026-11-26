@@ -2,8 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud/hud.tscn" id="2_hud"]
-[ext_resource type="PackedScene" path="res://scenes/world/interactables/vending_machine.tscn" id="5_machine"]
-[ext_resource type="PackedScene" path="res://scenes/ui/vending/vending_panel.tscn" id="6_vending_panel"]
+[ext_resource type="PackedScene" path="res://scenes/world/vending/vending_machine.tscn" id="5_machine"]
 [ext_resource type="PackedScene" path="res://scenes/eating/eating_station.tscn" id="7_station"]
 [ext_resource type="PackedScene" path="res://scenes/ui/tazo_card/tazo_card.tscn" id="8_tazo_card"]
 [ext_resource type="PackedScene" path="res://scenes/world/interactables/toilet.tscn" id="9_toilet"]
@@ -51,7 +50,7 @@ shape = SubResource("BoxShape3D_floor")
 [node name="Player" parent="." unique_id=552234118 instance=ExtResource("1_player")]
 
 [node name="VendingMachine" parent="." unique_id=1319258141 instance=ExtResource("5_machine")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1, -1)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5, 0, -1)
 
 [node name="EatingStation" parent="." unique_id=947374215 instance=ExtResource("7_station")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1, 0, 4)
@@ -74,8 +73,6 @@ script = ExtResource("12_day_cycle")
 wake_point = NodePath("../Bed/WakePoint")
 
 [node name="HUD" parent="." unique_id=414677038 instance=ExtResource("2_hud")]
-
-[node name="VendingPanel" parent="." unique_id=1919004749 instance=ExtResource("6_vending_panel")]
 
 [node name="TazoCard" parent="." unique_id=58996579 instance=ExtResource("8_tazo_card")]
 

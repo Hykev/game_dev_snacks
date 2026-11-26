@@ -96,8 +96,12 @@ func _show_toast(text: String) -> void:
 func _on_player_mode_changed(mode: int) -> void:
 	_crosshair.visible = mode == Player.Mode.WALK
 	var seated := mode == Player.Mode.TABLE or mode == Player.Mode.BATHROOM
-	_hint_label.text = "%s · %s" % [_stand_up_key_name, tr("Levantarse")]
-	_hint_label.visible = seated
+	if mode == Player.Mode.MACHINE:
+		_hint_label.text = "%s · %s\n%s" % [_stand_up_key_name, tr("Alejarse"),
+				tr("Clic izq.: agregar · Clic der.: quitar · OK: pagar")]
+	else:
+		_hint_label.text = "%s · %s" % [_stand_up_key_name, tr("Levantarse")]
+	_hint_label.visible = seated or mode == Player.Mode.MACHINE
 
 
 ## Arriba a la izquierda: «Día 4 · 15:30» (GDD 11). Los días para el

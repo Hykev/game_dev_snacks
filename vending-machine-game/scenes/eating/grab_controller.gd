@@ -2,10 +2,9 @@ class_name GrabController
 extends Node3D
 ## El cursor de la mesa: qué señala y cómo se mueve lo que se agarra.
 ##
-## Es el ÚNICO lugar de la mesa que lee el ratón: todo lo demás pide la
-## "posición de cursor" aquí. Cuando haya soporte de control, solo este
-## script cambia (un cursor virtual movido con el stick) y la mesa sigue
-## igual (GDD 10).
+## La mesa pide aquí la "posición de cursor"; este script a su vez la lee
+## de ScreenCursor (compartido con la máquina), que es el único que toca el
+## ratón. Así el soporte de control cambia un solo archivo (GDD 10).
 ##
 ## El nodo se coloca justo a la altura de la superficie de la mesa: su
 ## posición y su eje Y definen el plano donde "cae" el cursor.
@@ -26,6 +25,8 @@ extends Node3D
 
 # Largo del rayo que busca snacks bajo el cursor.
 const PICK_RAY_LENGTH := 5.0
+# Capa de física de los snacks (y de la mesa): la 1, la de siempre.
+const PICK_MASK := 1
 
 ## El snack agarrado ahora (null si ninguno). Solo lectura desde fuera.
 var held_body: SnackBody:
@@ -35,10 +36,9 @@ var held_body: SnackBody:
 var _held_body: SnackBody = null
 
 
-## Posición del cursor en pantalla. Hoy es el ratón; mañana, un cursor
-## virtual para control.
+## Posición del cursor en pantalla (ver ScreenCursor).
 func get_cursor_screen_position() -> Vector2:
-	return get_viewport().get_mouse_position()
+	return ScreenCursor.get_screen_position(get_viewport())
 
 
 ## Punto 3D (global) donde el rayo del cursor cruza el plano de la mesa,
@@ -54,13 +54,7 @@ func get_cursor_table_point() -> Variant:
 ## El snack bajo el cursor, o null. Usa el motor de física, así que solo
 ## debe llamarse desde _physics_process (ahí el espacio físico es seguro).
 func get_snack_under_cursor() -> SnackBody:
-	var screen_pos := get_cursor_screen_position()
-	var from := camera.project_ray_origin(screen_pos)
-	var to := from + camera.project_ray_normal(screen_pos) * PICK_RAY_LENGTH
-	var query := PhysicsRayQueryParameters3D.create(from, to)
-	# Solo cuerpos: ignoramos áreas como el Interactable de la mesa.
-	query.collide_with_areas = false
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var hit := ScreenCursor.pick(camera, PICK_MASK, PICK_RAY_LENGTH)
 	return hit.get("collider") as SnackBody
 
 

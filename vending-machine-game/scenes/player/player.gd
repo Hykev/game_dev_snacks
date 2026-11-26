@@ -10,12 +10,13 @@ extends CharacterBody3D
 ## Toda la entrada pasa por acciones del Input Map (move_*, sprint,
 ## interact, stand_up), nunca por teclas fijas.
 
-## Modos del jugador. Se irán sumando TELÉFONO, MÁQUINA, DORMIR…
+## Modos del jugador. Se irán sumando TELÉFONO, DORMIR…
 enum Mode {
 	WALK,      ## Caminar por el apartamento.
 	TABLE,     ## Sentado a la mesa: cámara fija, ratón libre.
-	PANEL,     ## Un panel 2D abierto (temporal: el de la máquina).
+	PANEL,     ## Un panel 2D abierto (depuración, resumen del día…).
 	BATHROOM,  ## Sentado en el baño: no camina, pero puede mirar alrededor.
+	MACHINE,   ## Frente a la máquina expendedora: cámara fija, ratón libre.
 }
 
 # Cuántos Interactable superpuestos revisa el rayo como máximo por frame.
@@ -86,6 +87,7 @@ func _ready() -> void:
 	_standing_head_height = _head.position.y
 	EventBus.modal_ui_changed.connect(_on_modal_ui_changed)
 	EventBus.table_sit_requested.connect(_on_table_sit_requested)
+	EventBus.machine_view_requested.connect(_on_machine_view_requested)
 	EventBus.toilet_sit_requested.connect(_on_toilet_sit_requested)
 	EventBus.toilet_finished.connect(_on_toilet_finished)
 	EventBus.fullness_changed.connect(_on_fullness_changed)
@@ -131,7 +133,7 @@ func _on_toilet_finished() -> void:
 
 
 ## Único lugar donde se cambia de modo: decide cámara, ratón y avisa.
-## `view_camera` es la cámara fija de la estación (solo para MESA).
+## `view_camera` es la cámara fija de la estación (MESA y MÁQUINA).
 func _set_mode(new_mode: Mode, view_camera: Camera3D = null) -> void:
 	_mode = new_mode
 	match new_mode:
@@ -142,7 +144,7 @@ func _set_mode(new_mode: Mode, view_camera: Camera3D = null) -> void:
 			if _stand_point != null:
 				_place_at(_stand_point)
 				_stand_point = null
-		Mode.TABLE:
+		Mode.TABLE, Mode.MACHINE:
 			view_camera.make_current()
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		Mode.PANEL:
@@ -184,11 +186,18 @@ func _on_table_sit_requested(view_camera: Camera3D, stand_point: Node3D) -> void
 	_set_mode(Mode.TABLE, view_camera)
 
 
+## La máquina pidió su vista fija; al alejarse (Q) el jugador queda frente
+## a ella, en `stand_point`.
+func _on_machine_view_requested(view_camera: Camera3D, stand_point: Node3D) -> void:
+	_stand_point = stand_point
+	_set_mode(Mode.MACHINE, view_camera)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	match _mode:
 		Mode.WALK:
 			_handle_walk_input(event)
-		Mode.TABLE:
+		Mode.TABLE, Mode.MACHINE:
 			if event.is_action_pressed("stand_up"):
 				_set_mode(Mode.WALK)
 		Mode.PANEL:

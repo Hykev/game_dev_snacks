@@ -50,6 +50,11 @@ const COURIER_DELAY_MINUTES := 60
 
 ## Resultado de intentar comprar: la UI lo usa para explicar qué pasó.
 enum BuyResult { OK, UNKNOWN_SNACK, LOCKED, SOLD_OUT, NO_MONEY, NO_ROOM }
+## Resultado de agregar al carrito de la máquina.
+enum CartResult { OK, UNKNOWN_SNACK, LOCKED, NO_STOCK, CART_FULL }
+# Cuántos snacks caben en el carrito (suma de cantidades). Pequeño para que
+# la lista quepa en la pantalla de la máquina. TEMPORAL: BalanceConfig.
+const CART_LIMIT := 6
 
 ## Efectivo actual. Se lee desde fuera; para cambiarlo, usar las funciones
 ## de abajo (así siempre se valida y se emite la señal).
@@ -133,6 +138,10 @@ var _inventory: Array[Dictionary] = []
 # Máquina: qué snacks están activos y cuántos quedan hoy de cada uno.
 var _unlocked_snacks: Array[StringName] = []
 var _machine_stock: Dictionary[StringName, int] = {}
+# Carrito de la máquina: snack_id → cantidad, en el orden en que se agregó.
+# Es una selección, no una compra (aún no se pagó), así que no se guarda:
+# al cargar una partida empieza vacío.
+var _cart: Dictionary[StringName, int] = {}
 
 
 func _ready() -> void:
@@ -162,6 +171,7 @@ func reset_new_game() -> void:
 	_courier_minutes_left = 0
 	_unlocked_snacks = STARTING_UNLOCKED_SNACKS.duplicate()
 	_machine_stock.clear()
+	_cart.clear()
 	_rng.randomize()
 	_reset_day_stats()
 	restock_machine()
@@ -336,6 +346,7 @@ func apply_save_data(data: Dictionary) -> void:
 			_unlocked_snacks.append(StringName(snack_id))
 
 	_machine_stock.clear()
+	_cart.clear()
 	var stock: Dictionary = data.get("machine_stock", {})
 	for snack_id: String in stock:
 		_machine_stock[StringName(snack_id)] = int(stock[snack_id])
@@ -374,6 +385,7 @@ func _emit_all_changed() -> void:
 	EventBus.table_tazos_changed.emit()
 	EventBus.machine_stock_changed.emit()
 	EventBus.shipping_changed.emit()
+	EventBus.cart_changed.emit()
 
 
 # --- Dinero ---
@@ -763,6 +775,86 @@ func buy_snack(snack_id: StringName) -> BuyResult:
 	_machine_stock[snack_id] -= 1
 	EventBus.machine_stock_changed.emit()
 	return BuyResult.OK
+
+
+# --- Carrito de la máquina (GDD 5.1) ---
+# Se eligen snacks en la máquina (clic izquierdo agrega, derecho quita) y se
+# pagan todos juntos con el botón OK. El carrito no cobra nada por sí solo.
+
+## Copia del carrito: snack_id → cantidad, en el orden en que se agregó.
+func get_cart() -> Dictionary[StringName, int]:
+	return _cart.duplicate()
+
+
+## Cuántos snacks hay en el carrito (suma de cantidades).
+func get_cart_count() -> int:
+	var count := 0
+	for snack_id in _cart:
+		count += _cart[snack_id]
+	return count
+
+
+## Cuánto cuesta todo el carrito.
+func get_cart_total() -> int:
+	var total := 0
+	for snack_id in _cart:
+		var snack := Database.get_snack(snack_id)
+		if snack != null:
+			total += snack.price * _cart[snack_id]
+	return total
+
+
+## Agrega uno al carrito. No deja pedir más de lo que hay en stock ni
+## casillas bloqueadas (GDD 5.1). El dinero se revisa al pagar, no aquí.
+func add_to_cart(snack_id: StringName) -> CartResult:
+	if Database.get_snack(snack_id) == null:
+		return CartResult.UNKNOWN_SNACK
+	if not is_snack_unlocked(snack_id):
+		return CartResult.LOCKED
+	if _cart.get(snack_id, 0) >= get_stock(snack_id):
+		return CartResult.NO_STOCK
+	if get_cart_count() >= CART_LIMIT:
+		return CartResult.CART_FULL
+	_cart[snack_id] = _cart.get(snack_id, 0) + 1
+	EventBus.cart_changed.emit()
+	return CartResult.OK
+
+
+## Quita uno del carrito. Devuelve false si no había ninguno.
+func remove_from_cart(snack_id: StringName) -> bool:
+	if _cart.get(snack_id, 0) <= 0:
+		return false
+	_cart[snack_id] -= 1
+	if _cart[snack_id] <= 0:
+		_cart.erase(snack_id)
+	EventBus.cart_changed.emit()
+	return true
+
+
+## Paga el carrito snack por snack, en el orden en que se agregó. Lo que no
+## se pudo comprar (no alcanzó el dinero, no hay lugar…) se queda en el
+## carrito. Devuelve {"bought": cuántos, "spent": $, "failure": BuyResult
+## del primer snack que no se pudo comprar, u OK si se compró todo}.
+## TEMPORAL: hoy lo comprado va directo al inventario (buy_snack); con la
+## bandeja de la máquina irá a la bandeja y no exigirá lugar.
+func checkout_cart() -> Dictionary:
+	var bought := 0
+	var spent := 0
+	var failure := BuyResult.OK
+	for snack_id: StringName in _cart.keys():
+		while _cart.get(snack_id, 0) > 0:
+			var result := buy_snack(snack_id)
+			if result != BuyResult.OK:
+				if failure == BuyResult.OK:
+					failure = result
+				break
+			bought += 1
+			spent += Database.get_snack(snack_id).price
+			_cart[snack_id] -= 1
+		if _cart.get(snack_id, 0) <= 0:
+			_cart.erase(snack_id)
+	EventBus.cart_changed.emit()
+	return {"bought": bought, "spent": spent, "failure": failure}
 
 
 # Primero busca una pila del mismo snack con lugar; si no hay, el primer
