@@ -1,6 +1,6 @@
 class_name MachineButton
 extends StaticBody3D
-## Un botón físico de la máquina: las teclas del teclado y OK.
+## Un botón físico de la máquina: las teclas del teclado y el de pagar ($).
 ##
 ## No hace nada por sí solo: la máquina ve qué botón señala el cursor y, al
 ## hacer clic, lee su `action` (y `symbol`) para decidir qué pasa. Así
@@ -8,7 +8,8 @@ extends StaticBody3D
 ## Va en la capa «machine_controls» (3), igual que las casillas.
 
 ## Qué hace al presionarlo: &"type" (escribe `symbol`), &"backspace"
-## (borra el último) o &"confirm" (OK: pagar o usar el código tecleado).
+## (borra el último), &"add" (+: agrega la casilla tecleada al carrito) o
+## &"confirm" ($: termina la compra o usa el código tecleado).
 @export var action: StringName = &"type"
 ## Lo que escribe (una letra A–E o un número). Solo para &"type".
 @export var symbol: String = ""
@@ -18,7 +19,7 @@ extends StaticBody3D
 
 
 func _ready() -> void:
-	# Las teclas generadas muestran su símbolo; OK trae su propio texto.
+	# Las teclas generadas muestran su símbolo; $ trae su propio texto.
 	if _label != null and symbol != "":
 		_label.text = symbol
 

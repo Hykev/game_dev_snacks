@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SnackData" format=3]
+
+[ext_resource type="Script" path="res://data/resources/snack_data.gd" id="1_snack"]
+[ext_resource type="Resource" path="res://data/series/c97.tres" id="2_series"]
+
+[resource]
+script = ExtResource("1_snack")
+id = &"c97"
+display_name = "Crunchicorp '97 Magic Edition"
+slot_code = "D4"
+chapter = 5
+series = ExtResource("2_series")
+price = 8000
+bites = 10
+fullness_per_bite = 3
+package_type = 3

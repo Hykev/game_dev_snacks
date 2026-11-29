@@ -142,6 +142,9 @@ var _machine_stock: Dictionary[StringName, int] = {}
 # Es una selección, no una compra (aún no se pagó), así que no se guarda:
 # al cargar una partida empieza vacío.
 var _cart: Dictionary[StringName, int] = {}
+# Mejoras compradas: id → nivel (0 o ausente = no la tiene). Base mínima
+# hasta que existan UpgradeData, las apps del teléfono y Stats (GDD 8).
+var _upgrade_levels: Dictionary[StringName, int] = {}
 
 
 func _ready() -> void:
@@ -172,6 +175,7 @@ func reset_new_game() -> void:
 	_unlocked_snacks = STARTING_UNLOCKED_SNACKS.duplicate()
 	_machine_stock.clear()
 	_cart.clear()
+	_upgrade_levels.clear()
 	_rng.randomize()
 	_reset_day_stats()
 	restock_machine()
@@ -285,6 +289,7 @@ func get_save_data() -> Dictionary:
 		"courier_minutes_left": _courier_minutes_left,
 		"unlocked_snacks": _unlocked_snacks.duplicate(),
 		"machine_stock": stock,
+		"upgrades": _upgrade_levels.duplicate(),
 		"rng_seed": str(_rng.seed),
 		"rng_state": str(_rng.state),
 	}
@@ -347,6 +352,10 @@ func apply_save_data(data: Dictionary) -> void:
 
 	_machine_stock.clear()
 	_cart.clear()
+	_upgrade_levels.clear()
+	var upgrades: Dictionary = data.get("upgrades", {})
+	for upgrade_id: String in upgrades:
+		_upgrade_levels[StringName(upgrade_id)] = int(upgrades[upgrade_id])
 	var stock: Dictionary = data.get("machine_stock", {})
 	for snack_id: String in stock:
 		_machine_stock[StringName(snack_id)] = int(stock[snack_id])
@@ -386,6 +395,7 @@ func _emit_all_changed() -> void:
 	EventBus.machine_stock_changed.emit()
 	EventBus.shipping_changed.emit()
 	EventBus.cart_changed.emit()
+	EventBus.upgrades_changed.emit()
 
 
 # --- Dinero ---
@@ -775,6 +785,28 @@ func buy_snack(snack_id: StringName) -> BuyResult:
 	_machine_stock[snack_id] -= 1
 	EventBus.machine_stock_changed.emit()
 	return BuyResult.OK
+
+
+# --- Mejoras (GDD 8) ---
+# Por ahora solo se guardan niveles por id; la tienda (apps del teléfono),
+# los costos y los efectos calculados (Stats) llegarán después.
+
+func get_upgrade_level(upgrade_id: StringName) -> int:
+	return _upgrade_levels.get(upgrade_id, 0)
+
+
+func has_upgrade(upgrade_id: StringName) -> bool:
+	return get_upgrade_level(upgrade_id) > 0
+
+
+## Pone el nivel de una mejora. Hoy lo usa el menú de depuración; después
+## lo usará la tienda al comprar.
+func set_upgrade_level(upgrade_id: StringName, level: int) -> void:
+	if level <= 0:
+		_upgrade_levels.erase(upgrade_id)
+	else:
+		_upgrade_levels[upgrade_id] = level
+	EventBus.upgrades_changed.emit()
 
 
 # --- Carrito de la máquina (GDD 5.1) ---

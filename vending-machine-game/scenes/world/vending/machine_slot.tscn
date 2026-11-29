@@ -27,3 +27,5 @@ text = "A1"
 font_size = 22
 outline_size = 6
 vertical_alignment = 0
+autowrap_mode = 3
+width = 160.0

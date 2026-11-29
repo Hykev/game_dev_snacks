@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SnackData" format=3]
+
+[ext_resource type="Script" path="res://data/resources/snack_data.gd" id="1_snack"]
+[ext_resource type="Resource" path="res://data/series/flp.tres" id="2_series"]
+
+[resource]
+script = ExtResource("1_snack")
+id = &"flp"
+display_name = "Flop-Tarts"
+slot_code = "C4"
+chapter = 4
+series = ExtResource("2_series")
+price = 1100
+bites = 6
+fullness_per_bite = 4
+package_type = 3

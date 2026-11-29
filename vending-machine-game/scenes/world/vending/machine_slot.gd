@@ -54,11 +54,13 @@ func refresh() -> void:
 		_label.text = "%s\n%s" % [code, tr("BLOQUEADO")]
 	elif GameState.get_stock(snack.id) <= 0:
 		_material.albedo_color = SOLD_OUT_COLOR
-		_label.text = "%s\n%s\n%s" % [code, snack.display_name, tr("AGOTADO")]
+		_label.text = "%s · %s\n%s" % [code, tr("AGOTADO"), snack.display_name]
 	else:
+		# Dos líneas para no taparse con la fila de abajo: «A1 · $5 · ×4»
+		# (×4 = quedan 4) y el nombre. La pantalla grande da el detalle.
 		_material.albedo_color = _color_for(snack.id)
-		_label.text = "%s · $%d\n%s\n%s" % [code, snack.price, snack.display_name,
-				tr("quedan %d") % GameState.get_stock(snack.id)]
+		_label.text = "%s · $%d · ×%d\n%s" % [code, snack.price,
+				GameState.get_stock(snack.id), snack.display_name]
 
 
 ## Contorno mientras el cursor la señala (solo si tiene snack).

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SnackData" format=3]
+
+[ext_resource type="Script" path="res://data/resources/snack_data.gd" id="1_snack"]
+[ext_resource type="Resource" path="res://data/series/knd.tres" id="2_series"]
+
+[resource]
+script = ExtResource("1_snack")
+id = &"knd"
+display_name = "Kinda Surprise"
+slot_code = "D3"
+chapter = 5
+series = ExtResource("2_series")
+price = 5000
+bites = 2
+fullness_per_bite = 5
+package_type = 4

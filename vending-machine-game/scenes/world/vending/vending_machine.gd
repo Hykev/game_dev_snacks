@@ -3,52 +3,51 @@ extends StaticBody3D
 ## modelo, sin ventanas 2D:
 ##   1. E frente a ella → modo MÁQUINA: cámara fija al frente, ratón libre.
 ##      Q para alejarse.
-##   2. Cursor sobre una casilla → contorno. Clic izquierdo la agrega al
-##      carrito; clic derecho quita una.
-##   3. La pantalla grande (LCD) muestra la lista del carrito y el total.
-##   4. Teclado (A–E, 0–9, borrar): un clic en él hace zoom; ya de cerca,
-##      las teclas escriben en la pantalla chica. Q o un clic fuera del
-##      teclado vuelve al frente.
-##   5. OK (se puede presionar también desde el frente):
-##      - sin código: paga el carrito;
-##      - con una casilla («A1»): la agrega al carrito y paga;
-##      - con un código secreto: muestra su mensaje (GDD 13).
-##      Lo que no alcanza se queda en el carrito.
+##   2. Cursor sobre una casilla → contorno, y la pantalla grande dice su
+##      código, nombre y precio.
+##   3. Teclado (siempre a la vista, sin zoom: así se ve el stock, la lista
+##      y el dinero mientras se teclea): se teclea la casilla (ej. «A1»).
+##      + la agrega al carrito; $ termina la compra.
+##   4. $: sin código paga el carrito; con una casilla la agrega y paga; con
+##      un código secreto muestra su mensaje (GDD 13). Lo que no alcanza se
+##      queda en el carrito.
+##   5. Clic izquierdo en una casilla la agrega directo, solo con la mejora
+##      «Vidrio Táctil» (fricción que se compra, GDD 8). Clic derecho en una
+##      casilla siempre quita una del carrito.
 ##
-## La máquina no guarda estado: el carrito, el stock y el dinero viven en
-## GameState. Aquí solo se ve qué señala el cursor, se piden cambios y se
-## redibuja con las señales (principios 2 y 4).
+## La máquina no guarda estado: el carrito, el stock, el dinero y las
+## mejoras viven en GameState. Aquí solo se ve qué señala el cursor, se
+## piden cambios y se redibuja con las señales (principios 2 y 4).
 ##
 ## Pendiente (paso 3): bandeja con su propia vista (ratón abajo).
-
-## Vistas de la cámara. Cada una es un Marker3D en la escena.
-enum View { FRONT, KEYPAD }
 
 # Rejilla de casillas (GDD 5.1): 4 columnas × 5 filas, A1…E4.
 const GRID_COLUMNS := 4
 const GRID_ROWS := 5
 const ROW_LETTERS := "ABCDE"
 # Teclas del teclado, fila por fila, desde KeyGrid hacia la derecha y abajo.
-# "<" = borrar; "" = hueco. OK no está aquí: es un nodo propio de la escena
-# (más ancho, en la última fila).
+# "<" = borrar, "+" = agregar al carrito, "" = hueco. El botón de pagar ($)
+# no está aquí: es un nodo propio de la escena (más ancho, en la última fila).
 const KEYPAD_LAYOUT: Array[Array] = [
 	["A", "1", "2", "3"],
 	["B", "4", "5", "6"],
 	["C", "7", "8", "9"],
-	["D", "<", "0", ""],
+	["D", "<", "0", "+"],
 	["E"],
 ]
 const BACKSPACE_SYMBOL := "<"
+const ADD_SYMBOL := "+"
 # Largo máximo de lo que se teclea (los códigos secretos pueden ser largos).
 const CODE_MAX_LENGTH := 8
+# Mejora que permite agregar snacks con clic directo en su casilla.
+# TEMPORAL: el id vendrá de un UpgradeData cuando exista la tienda.
+const DIRECT_CLICK_UPGRADE := &"touch_glass"
 # Capa de física «machine_controls» (capa 3 = valor 4): casillas y botones.
 const CONTROLS_LAYER_MASK := 4
 const PICK_RAY_LENGTH := 3.0
 # Segundos que dura un aviso en las pantallas (tiempo real, no de juego: es
 # solo para que el jugador alcance a leerlo).
 const MESSAGE_SECONDS := 2.5
-# Duración del movimiento de cámara entre vistas.
-const VIEW_TRANSITION_SECONDS := 0.3
 const SLOT_SCENE := preload("res://scenes/world/vending/machine_slot.tscn")
 const KEY_SCENE := preload("res://scenes/world/vending/machine_key.tscn")
 
@@ -65,17 +64,11 @@ const KEY_SCENE := preload("res://scenes/world/vending/machine_key.tscn")
 @onready var _key_grid: Node3D = %KeyGrid
 @onready var _cart_label: Label3D = %CartLabel
 @onready var _code_label: Label3D = %CodeLabel
-@onready var _view_markers: Dictionary[View, Marker3D] = {
-	View.FRONT: %FrontView,
-	View.KEYPAD: %KeypadView,
-}
 
 # Casillas por código ("A1" → su MachineSlot).
 var _slots: Dictionary[String, MachineSlot] = {}
 # ¿El jugador está usando la máquina? Solo entonces se lee el cursor.
 var _is_active := false
-var _view := View.FRONT
-var _camera_tween: Tween
 # Lo que señala el cursor: un MachineSlot, un MachineButton o null.
 var _hovered: Node3D = null
 # Lo tecleado hasta ahora en el teclado (ej. "A1").
@@ -94,6 +87,7 @@ func _ready() -> void:
 	EventBus.machine_stock_changed.connect(_refresh_all)
 	EventBus.cart_changed.connect(_refresh_screen)
 	EventBus.money_changed.connect(func(_amount: int) -> void: _refresh_screen())
+	EventBus.upgrades_changed.connect(_refresh_screen)
 	_build_slots()
 	_build_keypad()
 	_refresh_all()
@@ -130,17 +124,19 @@ func _build_keypad() -> void:
 			if symbol == "":
 				continue
 			var key := KEY_SCENE.instantiate() as MachineButton
-			if symbol == BACKSPACE_SYMBOL:
-				key.action = &"backspace"
-			else:
-				key.action = &"type"
+			match symbol:
+				BACKSPACE_SYMBOL:
+					key.action = &"backspace"
+				ADD_SYMBOL:
+					key.action = &"add"
+				_:
+					key.action = &"type"
 			key.symbol = symbol
 			key.position = Vector3(column * key_spacing.x, -row * key_spacing.y, 0.0)
 			_key_grid.add_child(key)
 
 
 func _on_interacted(_by: Node) -> void:
-	_set_view(View.FRONT, false)
 	EventBus.machine_view_requested.emit(_view_camera, _stand_point)
 
 
@@ -149,35 +145,8 @@ func _on_player_mode_changed(mode: int) -> void:
 	set_physics_process(_is_active)
 	if not _is_active:
 		_set_hovered(null)
-		_set_view(View.FRONT, false)
 		_typed = ""
 		_refresh_code_screen()
-
-
-# --- Vistas de cámara ---
-
-## Lleva la cámara a la vista `view` (con animación si `animate`).
-func _set_view(view: View, animate: bool = true) -> void:
-	_view = view
-	EventBus.machine_view_changed.emit(view != View.FRONT)
-	var target := _view_markers[view].global_transform
-	if _camera_tween != null and _camera_tween.is_valid():
-		_camera_tween.kill()
-	if not animate:
-		_view_camera.global_transform = target
-		return
-	_camera_tween = create_tween()
-	_camera_tween.tween_property(_view_camera, "global_transform", target, VIEW_TRANSITION_SECONDS) \
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-
-## Q con el teclado de cerca vuelve al frente en vez de alejarse de la
-## máquina. Va en _input (antes que _unhandled_input) para ganarle al
-## jugador, que con Q en modo MÁQUINA se aleja.
-func _input(event: InputEvent) -> void:
-	if _is_active and _view != View.FRONT and event.is_action_pressed("stand_up"):
-		_set_view(View.FRONT)
-		get_viewport().set_input_as_handled()
 
 
 # --- Cursor ---
@@ -213,18 +182,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Clic izquierdo: agregar la casilla al carrito o presionar un botón.
+## Clic izquierdo: presionar un botón o, con la mejora, agregar la casilla.
 func _on_primary_click() -> void:
-	if _hovered is MachineSlot:
-		_add_slot_to_cart(_hovered as MachineSlot)
-	elif _hovered is MachineButton:
+	if _hovered is MachineButton:
 		_press_button(_hovered as MachineButton)
-	elif _view == View.KEYPAD:
-		# Clic fuera del teclado: volver al frente.
-		_set_view(View.FRONT)
+	elif _hovered is MachineSlot:
+		var slot := _hovered as MachineSlot
+		if slot.snack == null:
+			return
+		if GameState.has_upgrade(DIRECT_CLICK_UPGRADE):
+			_add_to_cart(slot)
+		else:
+			# Sin la mejora se teclea: la pantalla recuerda cómo.
+			_show_message(tr("Teclea %s y presiona +") % slot.code)
 
 
-## Clic derecho: quitar uno de esa casilla del carrito.
+## Clic derecho: quitar uno de esa casilla del carrito (siempre se puede).
 func _on_secondary_click() -> void:
 	if _hovered is MachineSlot:
 		var slot := _hovered as MachineSlot
@@ -232,45 +205,41 @@ func _on_secondary_click() -> void:
 			GameState.remove_from_cart(slot.snack.id)
 
 
-func _add_slot_to_cart(slot: MachineSlot) -> void:
-	if slot.snack == null:
-		return
-	var message := _cart_result_text(GameState.add_to_cart(slot.snack.id), slot.snack)
-	if message != "":
-		_show_message(message)
-
-
 func _press_button(button: MachineButton) -> void:
-	# OK funciona desde cualquier vista. Las demás teclas, desde el frente,
-	# solo acercan la cámara: se teclea ya de cerca.
-	if button.action == &"confirm":
-		_confirm()
-		return
-	if _view != View.KEYPAD:
-		_set_view(View.KEYPAD)
-		return
 	match button.action:
 		&"type":
 			if _typed.length() < CODE_MAX_LENGTH:
 				_typed += button.symbol
+			# Al escribir, un aviso viejo de la pantalla chica se va.
+			_code_message = ""
 		&"backspace":
 			_typed = _typed.left(-1)
+			_code_message = ""
+		&"add":
+			_use_typed_code(false)
+		&"confirm":
+			_use_typed_code(true)
 		_:
 			push_warning("Máquina: botón con acción desconocida '%s'" % button.action)
-	_code_message = ""
 	_refresh_code_screen()
 
 
-# --- OK ---
+# --- + y $ ---
 
-## OK: sin código paga el carrito; con código, lo usa (casilla o secreto).
-func _confirm() -> void:
+## Usa lo tecleado. `and_pay` = true para $ (termina la compra), false
+## para + (solo agrega al carrito).
+##   - Nada tecleado: $ paga el carrito; + pide teclear una casilla.
+##   - Un código secreto: muestra su mensaje.
+##   - Una casilla: la agrega al carrito y, con $, paga todo.
+func _use_typed_code(and_pay: bool) -> void:
 	if _typed == "":
-		_checkout()
+		if and_pay:
+			_checkout()
+		else:
+			_show_message(tr("Teclea una casilla (ej. A1) y presiona +"))
 		return
 	var typed := _typed
 	_typed = ""
-	_refresh_code_screen()
 	var secret := Database.find_secret_code(typed)
 	if secret != null:
 		_show_code_message(tr("¡CÓDIGO!"))
@@ -280,14 +249,19 @@ func _confirm() -> void:
 	if slot == null or slot.snack == null:
 		_show_code_message(tr("NO VÁLIDO"))
 		return
-	# Una casilla: se agrega al carrito y se paga todo de una vez (el OK
-	# siempre termina la compra).
+	if _add_to_cart(slot) and and_pay:
+		_checkout()
+
+
+## Agrega una de esa casilla al carrito. Devuelve false (y lo avisa en la
+## pantalla) si no se pudo.
+func _add_to_cart(slot: MachineSlot) -> bool:
 	var result := GameState.add_to_cart(slot.snack.id)
 	if result == GameState.CartResult.OK:
-		_checkout()
-	else:
-		_show_code_message(typed)
-		_show_message(_cart_result_text(result, slot.snack))
+		return true
+	_show_code_message(slot.code)
+	_show_message(_cart_result_text(result, slot.snack))
+	return false
 
 
 ## Paga el carrito. Lo que no se pudo pagar se queda en la lista.
@@ -309,7 +283,7 @@ func _checkout() -> void:
 	_show_message("\n".join(lines))
 
 
-# Texto para la pantalla según el resultado de agregar al carrito ("" = OK).
+# Texto para la pantalla según el resultado de agregar al carrito.
 func _cart_result_text(result: int, snack: SnackData) -> String:
 	match result:
 		GameState.CartResult.LOCKED:
@@ -388,13 +362,19 @@ func _describe_hovered() -> String:
 		var slot := _hovered as MachineSlot
 		if slot.snack == null:
 			return "> %s" % slot.code
-		return "> %s %s $%d" % [slot.code, slot.snack.display_name, slot.snack.price]
+		if not GameState.is_snack_unlocked(slot.snack.id):
+			return tr("> %s ??? (bloqueado)") % slot.code
+		return tr("> %s %s $%d\n  (quedan %d)") % [slot.code, slot.snack.display_name,
+				slot.snack.price, GameState.get_stock(slot.snack.id)]
 	if _hovered is MachineButton:
 		var button := _hovered as MachineButton
-		if button.action == &"confirm":
-			if _typed != "":
-				return tr("> OK: usar el código %s") % _typed
-			return tr("> OK: pagar $%d") % GameState.get_cart_total()
-		if _view != View.KEYPAD:
-			return tr("> Teclado (clic para acercarte)")
+		match button.action:
+			&"confirm":
+				if _typed != "":
+					return tr("> $: comprar %s") % _typed
+				return tr("> $: pagar $%d") % GameState.get_cart_total()
+			&"add":
+				return tr("> +: agregar al carrito")
+			&"backspace":
+				return tr("> <: borrar")
 	return ""

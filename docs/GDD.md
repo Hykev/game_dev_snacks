@@ -185,10 +185,10 @@ Diez sistemas cubren todo el juego. Cada uno se describe con lo mínimo para pro
 - Cada casilla tiene un stock diario que se repone a las 08:00. Las vacías o bloqueadas se ven con el vidrio oscuro y un candado.
 - **Compra sobre la máquina 3D, sin ventanas 2D.** Todo ocurre sobre el modelo de la máquina:
   1. **Acercarse:** con E frente a la máquina, la cámara pasa a una vista fija de su frente (modo MÁQUINA) y el cursor queda libre. Q para alejarse.
-  2. **Elegir:** cada casilla muestra su snack en 3D detrás del vidrio. Al pasar el cursor encima, el snack se resalta con un *outline* (hover). Clic izquierdo lo agrega al carrito; clic derecho quita uno.
+  2. **Elegir:** cada casilla muestra su snack en 3D detrás del vidrio con su código, precio y stock (las bloqueadas solo dicen BLOQUEADO). Al pasar el cursor encima, el snack se resalta con un *outline* y la pantalla grande dice su nombre, precio y cuántos quedan. Al inicio se compra **tecleando el código**; con la mejora **«Vidrio Táctil»** (VendiMagic) un clic izquierdo en la casilla la agrega directo al carrito (fricción que se compra). Clic derecho en una casilla siempre quita uno del carrito.
   3. **Carrito:** la pantalla grande de la máquina (un LCD a la derecha, más grande que uno real para que el texto se lea) muestra la lista escrita (nombre × cantidad y precio), el total y el dinero actual. Máximo 6 snacks en el carrito (mejorable más adelante). No se puede agregar más de lo que hay en stock ni casillas bloqueadas.
-  4. **Teclado:** debajo del LCD grande, con una pantalla chica que muestra lo tecleado. Tiene letras A–E (filas), números 0–9, borrar y OK, como una máquina real. Un clic en el teclado hace zoom a él (Q o un clic fuera vuelve al frente). Teclear una casilla y OK (ej. «A1 OK») agrega ese snack y termina la compra. También sirve para los **códigos secretos** (sección 13).
-  5. **Pagar:** el botón OK del teclado termina la compra (se puede presionar también desde la vista frontal, sin zoom). Cobra automáticamente del dinero actual; lo que no alcanza se queda en el carrito. La tarjeta BanCruel (crédito) se integrará cuando exista.
+  4. **Teclado:** debajo del LCD grande, siempre a la vista y clicable desde el frente (sin zoom, para ver el stock, la lista y el dinero mientras se teclea), con una pantalla chica que muestra lo tecleado. Tiene letras A–E (filas), números 0–9, borrar (<), agregar (+) y pagar ($), como una máquina real; los símbolos evitan traducir el modelo. Teclear una casilla y + la agrega al carrito; casilla y $ la agrega y termina la compra. También sirve para los **códigos secretos** (sección 13).
+  5. **Pagar:** el botón $ del teclado termina la compra. Cobra automáticamente del dinero actual; lo que no alcanza se queda en el carrito. La tarjeta BanCruel (crédito) se integrará cuando exista.
   6. **Bandeja:** los snacks pagados caen uno por uno a la bandeja de abajo. Para verla basta llevar el cursor al borde de abajo de la pantalla: la cámara baja a la bandeja sin hacer clic; al borde de arriba vuelve al frente (como las cámaras de *FNAF 1*). Clic en la bandeja la abre; con E se guardan en el inventario de uno en uno. Si el inventario está lleno, el snack se queda en la bandeja hasta que haya lugar (por eso comprar no exige espacio libre).
   - Técnica: el hover, el outline y el clic usan el mismo cursor que la mesa (`ScreenCursor`, que da una "posición de cursor" y no el ratón directo), así funciona igual con control. El outline (`Outline`) es el mismo para la máquina y los snacks de la mesa. La pantalla del carrito es un `Label3D` sobre el modelo.
   - *Prototipo gris:* mientras tanto se usa un panel 2D con un clic por artículo. Se reemplaza por esta versión justo después de la mesa (paso 5), que construye el cursor y el outline.
@@ -390,7 +390,7 @@ Total: \~4 h para la historia. Completar los 296 tazos del álbum pide unos 2.00
 
 ## 8. Árbol de mejoras
 
-44 mejoras repartidas en 4 apps (más 7 de prestigio) del teléfono; cada app es una rama del árbol y sus mejoras se desbloquean por capítulo o por tener otra mejora previa. Las ramas siguen el pilar de «fricción que se compra»: primero hacer las cosas más rápido, luego hacer más a la vez y al final automatizarlas.
+45 mejoras repartidas en 4 apps (más 7 de prestigio) del teléfono; cada app es una rama del árbol y sus mejoras se desbloquean por capítulo o por tener otra mejora previa. Las ramas siguen el pilar de «fricción que se compra»: primero hacer las cosas más rápido, luego hacer más a la vez y al final automatizarlas.
 
 Costos base en la moneda indicada; cada nivel sube con la fórmula de la sección 7. Todo es primera propuesta.
 
@@ -444,6 +444,7 @@ Costos base en la moneda indicada; cada nivel sube con la fórmula de la secció
 | Mejora | Efecto por nivel | Niveles | Costo base | Desbloqueo |
 | --- | --- | --- | --- | --- |
 | Licencia de Sabor | Activa la casilla del siguiente snack | 14 | 10 ✦ | Solo los snacks del capítulo actual |
+| Vidrio Táctil | Clic directo en las casillas de la máquina para agregar al carrito, sin teclear el código | 1 | 10 ✦ | Cap. 1 |
 | Resurtido Generoso | +2 stock diario por casilla | 5 | 15 ✦ | Cap. 1 |
 | Snack de Regalo | 5 % de que la máquina suelte 2 snacks por 1 | 4 | 15 ✦ | Cap. 1 |
 | Descuento del Dueño | −5 % precio de snacks | 5 | 25 ✦ | Cap. 1 |
