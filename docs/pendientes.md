@@ -37,7 +37,7 @@ Se hace por pasos (GDD 5.1):
 
 - Revelación animada del tazo (vuela a la cámara, gira, destello por rareza; GDD 3 Juice).
 - Teclas C / V / R con el cursor sobre la ficha (requiere acciones nuevas en el Input Map).
-- Más de 8 tazos en la mesa: pila al borde que se abre como lista (hoy no se ven los que pasan de 8).
+- **Tazos en la mesa como baraja (después de la máquina 3D):** hoy solo se ven 8 y los demás aparecen al vender. Nuevo diseño: límite alto de tazos en la mesa; todos se ven a la vez, apilados al azar en la zona de tazos con física y gravedad, pero solo visual (no se arrastran ni se caen como los snacks). Clic en el lado izquierdo de la mesa abre un **carrusel infinito** tipo baraja: un tazo al centro y los demás a los lados, cada vez más oscuros; la rueda del ratón los rota. Los detalles (y coleccionar/empacar/reciclar) se ven solo desde el carrusel. Ojo con el presupuesto de física (CLAUDE.md: los tazos no usan física; aquí sería solo al caer y luego quietos/congelados).
 - Contenido: series completas de 15 tazos (hoy 5 por serie, nombres provisionales).
 - Sistemas pendientes de LootSystem: anti-mala-racha, holográfico, mal impreso, fragmentos mágicos, Corruptos y el Error 67.
 - Álbumes en la repisa (la colección ya existe en `GameState`).

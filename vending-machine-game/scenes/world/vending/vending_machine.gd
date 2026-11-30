@@ -8,9 +8,10 @@ extends StaticBody3D
 ##   3. Teclado (siempre a la vista, sin zoom: así se ve el stock, la lista
 ##      y el dinero mientras se teclea): se teclea la casilla (ej. «A1»).
 ##      + la agrega al carrito; $ termina la compra.
-##   4. $: sin código paga el carrito; con una casilla la agrega y paga; con
-##      un código secreto muestra su mensaje (GDD 13). Lo que no alcanza se
-##      queda en el carrito.
+##   4. $ paga el carrito (todo pasa primero por el carrito: $ con una
+##      casilla tecleada no la compra). Con un código secreto, + o $ muestran
+##      su mensaje (GDD 13). Lo que no alcanza se queda en el carrito. Ante
+##      cualquier error, lo tecleado se borra y la pantalla grande explica.
 ##   5. Clic izquierdo en una casilla la agrega directo, solo con la mejora
 ##      «Vidrio Táctil» (fricción que se compra, GDD 8). Clic derecho en una
 ##      casilla siempre quita una del carrito.
@@ -226,11 +227,13 @@ func _press_button(button: MachineButton) -> void:
 
 # --- + y $ ---
 
-## Usa lo tecleado. `and_pay` = true para $ (termina la compra), false
-## para + (solo agrega al carrito).
+## Usa lo tecleado. `and_pay` = true para $, false para +. Lo tecleado se
+## borra siempre (salió bien o no); si hubo un error, la pantalla grande
+## dice por qué.
 ##   - Nada tecleado: $ paga el carrito; + pide teclear una casilla.
-##   - Un código secreto: muestra su mensaje.
-##   - Una casilla: la agrega al carrito y, con $, paga todo.
+##   - Un código secreto: muestra su mensaje (con + o $).
+##   - Una casilla: + la agrega al carrito. $ no la compra directo: todo
+##     pasa primero por el carrito.
 func _use_typed_code(and_pay: bool) -> void:
 	if _typed == "":
 		if and_pay:
@@ -247,21 +250,21 @@ func _use_typed_code(and_pay: bool) -> void:
 		return
 	var slot: MachineSlot = _slots.get(typed)
 	if slot == null or slot.snack == null:
-		_show_code_message(tr("NO VÁLIDO"))
+		_show_message(tr("Código no válido: %s") % typed)
 		return
-	if _add_to_cart(slot) and and_pay:
-		_checkout()
+	if and_pay:
+		_show_message(tr("Primero agrega %s al carrito con +") % typed)
+		return
+	_add_to_cart(slot)
 
 
-## Agrega una de esa casilla al carrito. Devuelve false (y lo avisa en la
-## pantalla) si no se pudo.
-func _add_to_cart(slot: MachineSlot) -> bool:
+## Agrega una de esa casilla al carrito (con + o, con la mejora, con clic).
+## Si no se pudo, la pantalla grande dice por qué. La pantalla chica no
+## muestra nada: lo tecleado ya se borró.
+func _add_to_cart(slot: MachineSlot) -> void:
 	var result := GameState.add_to_cart(slot.snack.id)
-	if result == GameState.CartResult.OK:
-		return true
-	_show_code_message(slot.code)
-	_show_message(_cart_result_text(result, slot.snack))
-	return false
+	if result != GameState.CartResult.OK:
+		_show_message(_cart_result_text(result, slot.snack))
 
 
 ## Paga el carrito. Lo que no se pudo pagar se queda en la lista.
@@ -370,8 +373,6 @@ func _describe_hovered() -> String:
 		var button := _hovered as MachineButton
 		match button.action:
 			&"confirm":
-				if _typed != "":
-					return tr("> $: comprar %s") % _typed
 				return tr("> $: pagar $%d") % GameState.get_cart_total()
 			&"add":
 				return tr("> +: agregar al carrito")
