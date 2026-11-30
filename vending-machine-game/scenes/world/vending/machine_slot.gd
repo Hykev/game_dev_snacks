@@ -58,7 +58,7 @@ func refresh() -> void:
 	else:
 		# Dos líneas para no taparse con la fila de abajo: «A1 · $5 · ×4»
 		# (×4 = quedan 4) y el nombre. La pantalla grande da el detalle.
-		_material.albedo_color = _color_for(snack.id)
+		_material.albedo_color = color_for(snack.id)
 		_label.text = "%s · $%d · ×%d\n%s" % [code, snack.price,
 				GameState.get_stock(snack.id), snack.display_name]
 
@@ -68,8 +68,8 @@ func set_hovered(hovered: bool) -> void:
 	Outline.set_enabled(_mesh, hovered and snack != null)
 
 
-# Color fijo por snack, sacado de su id, para distinguirlos en el
-# prototipo gris. Se irá con los modelos finales.
-func _color_for(snack_id: StringName) -> Color:
+## Color fijo por snack, sacado de su id, para distinguirlos en el
+## prototipo gris (también lo usa la bandeja). Se irá con los modelos finales.
+static func color_for(snack_id: StringName) -> Color:
 	var hue := float(absi(hash(snack_id)) % 360) / 360.0
 	return Color.from_hsv(hue, 0.55, 0.85)

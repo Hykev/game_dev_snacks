@@ -31,6 +31,9 @@ var _toast_tween: Tween
 # del Input Map en vez de escribirlas fijas, para respetar si se reasignan.
 var _interact_key_name := ""
 var _stand_up_key_name := ""
+# ¿El jugador está en la máquina? La ayuda cambia según la vista (frente o
+# bandeja), pero solo mientras se usa la máquina.
+var _in_machine := false
 
 
 func _ready() -> void:
@@ -53,6 +56,7 @@ func _ready() -> void:
 	EventBus.shines_changed.connect(_refresh_currencies.unbind(1))
 	EventBus.inventory_changed.connect(_on_inventory_changed)
 	EventBus.player_mode_changed.connect(_on_player_mode_changed)
+	EventBus.machine_view_changed.connect(_on_machine_view_changed)
 	# Valores iniciales: leemos una vez al arrancar; después, solo señales.
 	_refresh_currencies()
 	_on_inventory_changed()
@@ -96,12 +100,25 @@ func _show_toast(text: String) -> void:
 func _on_player_mode_changed(mode: int) -> void:
 	_crosshair.visible = mode == Player.Mode.WALK
 	var seated := mode == Player.Mode.TABLE or mode == Player.Mode.BATHROOM
-	if mode == Player.Mode.MACHINE:
-		_hint_label.text = "%s · %s\n%s" % [_stand_up_key_name, tr("Alejarse"),
-				tr("Teclea la casilla: + agrega · $ paga · Clic der. en un snack: quitar")]
+	_in_machine = mode == Player.Mode.MACHINE
+	if _in_machine:
+		_on_machine_view_changed(false)
 	else:
 		_hint_label.text = "%s · %s" % [_stand_up_key_name, tr("Levantarse")]
-	_hint_label.visible = seated or mode == Player.Mode.MACHINE
+	_hint_label.visible = seated or _in_machine
+
+
+## Ayuda de la máquina según la vista: al frente, cómo comprar; abajo, cómo
+## sacar lo comprado de la bandeja.
+func _on_machine_view_changed(at_tray: bool) -> void:
+	if not _in_machine:
+		return
+	var controls: String
+	if at_tray:
+		controls = tr("Clic en la tapa: abrir/cerrar · %s · Guardar snack · Ratón arriba: volver") % _interact_key_name
+	else:
+		controls = tr("Teclea la casilla: + agrega · $ paga · Clic der. en un snack: quitar · Ratón abajo: bandeja")
+	_hint_label.text = "%s · %s\n%s" % [_stand_up_key_name, tr("Alejarse"), controls]
 
 
 ## Arriba a la izquierda: «Día 4 · 15:30» (GDD 11). Los días para el

@@ -8,8 +8,9 @@ extends StaticBody3D
 ## Va en la capa «machine_controls» (3), igual que las casillas.
 
 ## Qué hace al presionarlo: &"type" (escribe `symbol`), &"backspace"
-## (borra el último), &"add" (+: agrega la casilla tecleada al carrito) o
-## &"confirm" ($: termina la compra o usa el código tecleado).
+## (borra el último), &"add" (+: agrega la casilla tecleada al carrito),
+## &"confirm" ($: termina la compra o usa el código tecleado) o
+## &"tray_flap" (abre o cierra la tapa de la bandeja).
 @export var action: StringName = &"type"
 ## Lo que escribe (una letra A–E o un número). Solo para &"type".
 @export var symbol: String = ""
@@ -26,3 +27,10 @@ func _ready() -> void:
 
 func set_hovered(hovered: bool) -> void:
 	Outline.set_enabled(_mesh, hovered)
+
+
+## Cambia el texto del botón (ej. la tapa: «BANDEJA (3)»). Lo decide la
+## máquina; el botón solo lo muestra.
+func set_label_text(text: String) -> void:
+	if _label != null:
+		_label.text = text

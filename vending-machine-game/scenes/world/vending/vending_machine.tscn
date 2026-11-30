@@ -57,6 +57,23 @@ albedo_color = Color(0.05, 0.05, 0.06, 1)
 material = SubResource("Mat_tray")
 size = Vector2(0.74, 0.28)
 
+[sub_resource type="StandardMaterial3D" id="Mat_tray_shelf"]
+albedo_color = Color(0.22, 0.22, 0.25, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tray_shelf"]
+material = SubResource("Mat_tray_shelf")
+size = Vector3(0.74, 0.02, 0.17)
+
+[sub_resource type="StandardMaterial3D" id="Mat_tray_flap"]
+albedo_color = Color(0.55, 0.56, 0.6, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tray_flap"]
+material = SubResource("Mat_tray_flap")
+size = Vector3(0.74, 0.27, 0.015)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tray_flap"]
+size = Vector3(0.74, 0.27, 0.04)
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
 size = Vector3(1.3, 2.1, 0.9)
 
@@ -139,17 +156,50 @@ outline_size = 6
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.21, 0.36, 0.402)
 mesh = SubResource("QuadMesh_tray")
 
-[node name="TrayLabel" type="Label3D" parent="Tray"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.003)
+[node name="TrayShelf" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.21, 0.23, 0.485)
+mesh = SubResource("BoxMesh_tray_shelf")
+
+[node name="TrayItems" type="Node3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.21, 0.24, 0.475)
+
+[node name="TrayFlap" type="StaticBody3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.21, 0.225, 0.58)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("3_button")
+action = &"tray_flap"
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="TrayFlap"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.135, 0)
+mesh = SubResource("BoxMesh_tray_flap")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TrayFlap"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.135, 0)
+shape = SubResource("BoxShape3D_tray_flap")
+
+[node name="Label3D" type="Label3D" parent="TrayFlap"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.135, 0.01)
 pixel_size = 0.001
-text = "BANDEJA (pronto)"
-font_size = 22
-outline_size = 4
+modulate = Color(0.1, 0.1, 0.12, 1)
+text = "BANDEJA"
+font_size = 40
+outline_size = 0
 
 [node name="ViewCamera" type="Camera3D" parent="."]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 1.45)
 fov = 70.0
+
+[node name="FrontView" type="Marker3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 1.45)
+
+[node name="TrayView" type="Marker3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 0.7716, 0.6361, 0, -0.6361, 0.7716, -0.21, 0.8, 1.05)
 
 [node name="StandPoint" type="Marker3D" parent="."]
 unique_name_in_owner = true

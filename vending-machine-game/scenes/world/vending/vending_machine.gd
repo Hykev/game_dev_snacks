@@ -15,12 +15,14 @@ extends StaticBody3D
 ##   5. Clic izquierdo en una casilla la agrega directo, solo con la mejora
 ##      «Vidrio Táctil» (fricción que se compra, GDD 8). Clic derecho en una
 ##      casilla siempre quita una del carrito.
+##   6. Lo pagado cae a la bandeja. Cursor al borde de abajo → la cámara
+##      baja a la bandeja; al borde de arriba → vuelve al frente (sin clic,
+##      estilo FNAF 1). Clic en la tapa la abre o cierra; con la tapa
+##      abierta, E guarda un snack en el inventario. Si no cabe, se queda.
 ##
-## La máquina no guarda estado: el carrito, el stock, el dinero y las
-## mejoras viven en GameState. Aquí solo se ve qué señala el cursor, se
-## piden cambios y se redibuja con las señales (principios 2 y 4).
-##
-## Pendiente (paso 3): bandeja con su propia vista (ratón abajo).
+## La máquina no guarda estado: el carrito, el stock, la bandeja, el dinero
+## y las mejoras viven en GameState. Aquí solo se ve qué señala el cursor,
+## se piden cambios y se redibuja con las señales (principios 2 y 4).
 
 # Rejilla de casillas (GDD 5.1): 4 columnas × 5 filas, A1…E4.
 const GRID_COLUMNS := 4
@@ -49,6 +51,17 @@ const PICK_RAY_LENGTH := 3.0
 # Segundos que dura un aviso en las pantallas (tiempo real, no de juego: es
 # solo para que el jugador alcance a leerlo).
 const MESSAGE_SECONDS := 2.5
+# Franja de la pantalla (fracción del alto) que cuenta como «borde» para
+# cambiar de vista: abajo baja a la bandeja, arriba vuelve al frente.
+const EDGE_FRACTION := 0.06
+const VIEW_TWEEN_SECONDS := 0.35
+# La tapa de la bandeja gira sobre su borde de abajo, hacia el jugador.
+const FLAP_OPEN_DEGREES := 80.0
+const FLAP_TWEEN_SECONDS := 0.2
+# Bolsas que se dibujan en la bandeja; si hay más, un «+N» encima.
+const TRAY_VISIBLE_ITEMS := 8
+const TRAY_ITEM_SPACING := 0.08
+const TRAY_ITEM_SIZE := Vector3(0.07, 0.09, 0.05)
 const SLOT_SCENE := preload("res://scenes/world/vending/machine_slot.tscn")
 const KEY_SCENE := preload("res://scenes/world/vending/machine_key.tscn")
 
@@ -65,6 +78,13 @@ const KEY_SCENE := preload("res://scenes/world/vending/machine_key.tscn")
 @onready var _key_grid: Node3D = %KeyGrid
 @onready var _cart_label: Label3D = %CartLabel
 @onready var _code_label: Label3D = %CodeLabel
+@onready var _front_view: Marker3D = %FrontView
+@onready var _tray_view: Marker3D = %TrayView
+@onready var _tray_flap: MachineButton = %TrayFlap
+@onready var _tray_items: Node3D = %TrayItems
+
+# Vistas de la cámara de la máquina.
+enum View { FRONT, TRAY }
 
 # Casillas por código ("A1" → su MachineSlot).
 var _slots: Dictionary[String, MachineSlot] = {}
@@ -80,6 +100,15 @@ var _message := ""
 var _message_serial := 0
 var _code_message := ""
 var _code_message_serial := 0
+# Vista actual de la cámara y estado de la tapa de la bandeja (solo visual:
+# lo que hay en la bandeja lo guarda GameState).
+var _view := View.FRONT
+var _tray_open := false
+var _view_tween: Tween
+var _flap_tween: Tween
+# Bolsas de la bandeja, creadas una vez (pool) y mostradas según GameState.
+var _tray_meshes: Array[MeshInstance3D] = []
+var _tray_overflow_label: Label3D
 
 
 func _ready() -> void:
@@ -89,10 +118,13 @@ func _ready() -> void:
 	EventBus.cart_changed.connect(_refresh_screen)
 	EventBus.money_changed.connect(func(_amount: int) -> void: _refresh_screen())
 	EventBus.upgrades_changed.connect(_refresh_screen)
+	EventBus.tray_changed.connect(_refresh_tray)
 	_build_slots()
 	_build_keypad()
+	_build_tray()
 	_refresh_all()
 	_refresh_code_screen()
+	_refresh_tray()
 	# Sin jugador frente a la máquina no hay nada que calcular cada frame.
 	set_physics_process(false)
 
@@ -137,6 +169,29 @@ func _build_keypad() -> void:
 			_key_grid.add_child(key)
 
 
+# Crea las bolsas de la bandeja (TRAY_VISIBLE_ITEMS, ocultas) y el «+N».
+# Son solo dibujos: no tienen física ni se pueden señalar.
+func _build_tray() -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = TRAY_ITEM_SIZE
+	var first_x := -(TRAY_VISIBLE_ITEMS - 1) * TRAY_ITEM_SPACING / 2.0
+	for i in TRAY_VISIBLE_ITEMS:
+		var item := MeshInstance3D.new()
+		item.mesh = mesh
+		# Cada bolsa lleva su propio material para pintarla del color de su snack.
+		item.material_override = StandardMaterial3D.new()
+		item.position = Vector3(first_x + i * TRAY_ITEM_SPACING, TRAY_ITEM_SIZE.y / 2.0, 0.0)
+		item.visible = false
+		_tray_items.add_child(item)
+		_tray_meshes.append(item)
+	_tray_overflow_label = Label3D.new()
+	_tray_overflow_label.pixel_size = 0.001
+	_tray_overflow_label.font_size = 40
+	_tray_overflow_label.position = Vector3(0.0, TRAY_ITEM_SIZE.y + 0.04, 0.0)
+	_tray_overflow_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_tray_items.add_child(_tray_overflow_label)
+
+
 func _on_interacted(_by: Node) -> void:
 	EventBus.machine_view_requested.emit(_view_camera, _stand_point)
 
@@ -144,20 +199,60 @@ func _on_interacted(_by: Node) -> void:
 func _on_player_mode_changed(mode: int) -> void:
 	_is_active = mode == Player.Mode.MACHINE
 	set_physics_process(_is_active)
-	if not _is_active:
+	if _is_active:
+		# Siempre se empieza mirando al frente (avisa al HUD de la vista).
+		_set_view(View.FRONT, false)
+	else:
 		_set_hovered(null)
 		_typed = ""
 		_refresh_code_screen()
+		# Al alejarse, la cámara vuelve al frente y la tapa se cierra.
+		_set_view(View.FRONT, false)
+		_set_tray_open(false, false)
 
 
 # --- Cursor ---
 
 func _physics_process(_delta: float) -> void:
+	_check_screen_edges()
 	var hit := ScreenCursor.pick(_view_camera, CONTROLS_LAYER_MASK, PICK_RAY_LENGTH)
 	var target := hit.get("collider") as Node3D
 	if not (target is MachineSlot or target is MachineButton):
 		target = null
+	# Cada vista tiene sus controles: abajo solo la tapa; al frente, todo
+	# menos la tapa (así no se usa algo que apenas asoma en la orilla).
+	var on_flap := target != null and target == _tray_flap
+	if target != null and (_view == View.TRAY) != on_flap:
+		target = null
 	_set_hovered(target)
+
+
+# Cambio de vista sin clic (estilo FNAF 1): el cursor en la franja de abajo
+# baja a la bandeja; en la de arriba vuelve al frente. Como las franjas son
+# distintas, quedarse en el borde no hace que la cámara vaya y venga.
+func _check_screen_edges() -> void:
+	var viewport := get_viewport()
+	var height := viewport.get_visible_rect().size.y
+	var cursor_y := ScreenCursor.get_screen_position(viewport).y
+	if _view == View.FRONT and cursor_y >= height * (1.0 - EDGE_FRACTION):
+		_set_view(View.TRAY, true)
+	elif _view == View.TRAY and cursor_y <= height * EDGE_FRACTION:
+		_set_view(View.FRONT, true)
+
+
+## Mueve la cámara a la vista pedida (animada o de golpe) y avisa al HUD
+## para que cambie la ayuda de controles.
+func _set_view(view: View, animated: bool) -> void:
+	_view = view
+	var target := _front_view.transform if view == View.FRONT else _tray_view.transform
+	if _view_tween != null:
+		_view_tween.kill()
+	if animated:
+		_view_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_view_tween.tween_property(_view_camera, "transform", target, VIEW_TWEEN_SECONDS)
+	else:
+		_view_camera.transform = target
+	EventBus.machine_view_changed.emit(view == View.TRAY)
 
 
 func _set_hovered(target: Node3D) -> void:
@@ -177,6 +272,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("grab"):
 		_on_primary_click()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("interact"):
+		_take_from_tray()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("secondary"):
 		_on_secondary_click()
@@ -220,6 +318,8 @@ func _press_button(button: MachineButton) -> void:
 			_use_typed_code(false)
 		&"confirm":
 			_use_typed_code(true)
+		&"tray_flap":
+			_set_tray_open(not _tray_open, true)
 		_:
 			push_warning("Máquina: botón con acción desconocida '%s'" % button.action)
 	_refresh_code_screen()
@@ -276,11 +376,10 @@ func _checkout() -> void:
 	var lines: PackedStringArray = []
 	if result["bought"] > 0:
 		lines.append(tr("Pagaste $%d") % result["spent"])
+		lines.append(tr("Recógelo abajo, en la bandeja"))
 	match result["failure"]:
 		GameState.BuyResult.NO_MONEY:
 			lines.append(tr("No alcanzó: el resto sigue en el carrito"))
-		GameState.BuyResult.NO_ROOM:
-			lines.append(tr("Inventario lleno: el resto sigue en el carrito"))
 		GameState.BuyResult.SOLD_OUT:
 			lines.append(tr("Se agotó algo del carrito"))
 	_show_message("\n".join(lines))
@@ -296,6 +395,52 @@ func _cart_result_text(result: int, snack: SnackData) -> String:
 		GameState.CartResult.CART_FULL:
 			return tr("Carrito lleno (máx. %d)") % GameState.CART_LIMIT
 	return ""
+
+
+# --- Bandeja ---
+
+## Abre o cierra la tapa (girándola sobre su borde de abajo).
+func _set_tray_open(open: bool, animated: bool) -> void:
+	_tray_open = open
+	var angle := deg_to_rad(FLAP_OPEN_DEGREES) if open else 0.0
+	if _flap_tween != null:
+		_flap_tween.kill()
+	if animated:
+		_flap_tween = create_tween()
+		_flap_tween.tween_property(_tray_flap, "rotation:x", angle, FLAP_TWEEN_SECONDS)
+	else:
+		_tray_flap.rotation.x = angle
+
+
+## E en la máquina: guarda en el inventario el primer snack de la bandeja.
+## Solo mirando la bandeja y con la tapa abierta; si algo falla, un aviso
+## dice por qué (el snack se queda en la bandeja).
+func _take_from_tray() -> void:
+	if _view != View.TRAY:
+		return
+	if not _tray_open:
+		EventBus.notification_requested.emit(tr("Primero abre la bandeja (clic en la tapa)"))
+	elif GameState.get_tray().is_empty():
+		EventBus.notification_requested.emit(tr("La bandeja está vacía"))
+	elif not GameState.take_from_tray():
+		EventBus.notification_requested.emit(tr("Inventario lleno: el snack se queda en la bandeja"))
+
+
+## Dibuja la bandeja según GameState: una bolsa de color por snack (hasta
+## TRAY_VISIBLE_ITEMS), «+N» si hay más, y el total en la tapa.
+func _refresh_tray() -> void:
+	var tray := GameState.get_tray()
+	for i in _tray_meshes.size():
+		var item := _tray_meshes[i]
+		item.visible = i < tray.size()
+		if item.visible:
+			(item.material_override as StandardMaterial3D).albedo_color = MachineSlot.color_for(tray[i])
+	var extra := tray.size() - TRAY_VISIBLE_ITEMS
+	_tray_overflow_label.text = "+%d" % extra if extra > 0 else ""
+	if tray.is_empty():
+		_tray_flap.set_label_text(tr("BANDEJA"))
+	else:
+		_tray_flap.set_label_text(tr("BANDEJA (%d)") % tray.size())
 
 
 # --- Pantallas ---

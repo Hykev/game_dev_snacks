@@ -37,6 +37,16 @@ signal notification_requested(text: String)
 @warning_ignore("unused_signal")
 signal machine_view_requested(view_camera: Camera3D, stand_point: Node3D)
 
+## Cambió lo que hay en la bandeja de la máquina (se pagó algo o se guardó
+## un snack en el inventario).
+@warning_ignore("unused_signal")
+signal tray_changed()
+
+## Cambió la vista de la cámara de la máquina: `at_tray` = true mirando la
+## bandeja, false al frente. El HUD cambia la pista de controles.
+@warning_ignore("unused_signal")
+signal machine_view_changed(at_tray: bool)
+
 ## Cambió el nivel de alguna mejora (compra o menú de depuración). Quien
 ## dependa de una mejora (ej. la máquina: clic directo) se actualiza.
 @warning_ignore("unused_signal")

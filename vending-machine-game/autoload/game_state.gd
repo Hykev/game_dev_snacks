@@ -49,7 +49,7 @@ const SHIPPING_BOX_CAPACITY := 5
 const COURIER_DELAY_MINUTES := 60
 
 ## Resultado de intentar comprar: la UI lo usa para explicar qué pasó.
-enum BuyResult { OK, UNKNOWN_SNACK, LOCKED, SOLD_OUT, NO_MONEY, NO_ROOM }
+enum BuyResult { OK, UNKNOWN_SNACK, LOCKED, SOLD_OUT, NO_MONEY }
 ## Resultado de agregar al carrito de la máquina.
 enum CartResult { OK, UNKNOWN_SNACK, LOCKED, NO_STOCK, CART_FULL }
 # Cuántos snacks caben en el carrito (suma de cantidades). Pequeño para que
@@ -145,6 +145,10 @@ var _cart: Dictionary[StringName, int] = {}
 # Mejoras compradas: id → nivel (0 o ausente = no la tiene). Base mínima
 # hasta que existan UpgradeData, las apps del teléfono y Stats (GDD 8).
 var _upgrade_levels: Dictionary[StringName, int] = {}
+# Bandeja de la máquina: snacks ya pagados que esperan a que el jugador los
+# guarde en el inventario (GDD 5.1), en orden de llegada. Comprar no exige
+# lugar en el inventario: lo pagado espera aquí. Se guarda con la partida.
+var _tray: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -176,6 +180,7 @@ func reset_new_game() -> void:
 	_machine_stock.clear()
 	_cart.clear()
 	_upgrade_levels.clear()
+	_tray.clear()
 	_rng.randomize()
 	_reset_day_stats()
 	restock_machine()
@@ -290,6 +295,7 @@ func get_save_data() -> Dictionary:
 		"unlocked_snacks": _unlocked_snacks.duplicate(),
 		"machine_stock": stock,
 		"upgrades": _upgrade_levels.duplicate(),
+		"tray": _tray.map(func(snack_id: StringName) -> String: return String(snack_id)),
 		"rng_seed": str(_rng.seed),
 		"rng_state": str(_rng.state),
 	}
@@ -356,6 +362,10 @@ func apply_save_data(data: Dictionary) -> void:
 	var upgrades: Dictionary = data.get("upgrades", {})
 	for upgrade_id: String in upgrades:
 		_upgrade_levels[StringName(upgrade_id)] = int(upgrades[upgrade_id])
+	_tray.clear()
+	for snack_id: String in data.get("tray", []):
+		if Database.get_snack(snack_id) != null:
+			_tray.append(StringName(snack_id))
 	var stock: Dictionary = data.get("machine_stock", {})
 	for snack_id: String in stock:
 		_machine_stock[StringName(snack_id)] = int(stock[snack_id])
@@ -396,6 +406,7 @@ func _emit_all_changed() -> void:
 	EventBus.shipping_changed.emit()
 	EventBus.cart_changed.emit()
 	EventBus.upgrades_changed.emit()
+	EventBus.tray_changed.emit()
 
 
 # --- Dinero ---
@@ -765,8 +776,9 @@ func resolve_finished_snack(snack_id: StringName) -> StringName:
 
 # --- Operaciones compuestas ---
 
-## Compra un snack: valida TODO antes de tocar nada, para que nunca se cobre
-## un snack agotado o que no cabe en el inventario.
+## Compra un snack y lo deja en la bandeja de la máquina. Valida TODO antes
+## de tocar nada, para que nunca se cobre un snack agotado o bloqueado.
+## No exige lugar en el inventario: lo pagado espera en la bandeja.
 func buy_snack(snack_id: StringName) -> BuyResult:
 	var snack := Database.get_snack(snack_id)
 	if snack == null:
@@ -778,13 +790,30 @@ func buy_snack(snack_id: StringName) -> BuyResult:
 		return BuyResult.SOLD_OUT
 	if not can_afford(snack.price):
 		return BuyResult.NO_MONEY
-	if not has_room_for(snack_id):
-		return BuyResult.NO_ROOM
 	spend_money(snack.price)
-	add_snack(snack_id)
 	_machine_stock[snack_id] -= 1
+	_tray.append(snack_id)
 	EventBus.machine_stock_changed.emit()
+	EventBus.tray_changed.emit()
 	return BuyResult.OK
+
+
+# --- Bandeja de la máquina (GDD 5.1) ---
+
+## Copia de lo que espera en la bandeja, en orden de llegada.
+func get_tray() -> Array[StringName]:
+	return _tray.duplicate()
+
+
+## Guarda en el inventario el primer snack de la bandeja (de uno en uno,
+## con E). Devuelve false si la bandeja está vacía o no hay lugar: en ese
+## caso el snack se queda en la bandeja.
+func take_from_tray() -> bool:
+	if _tray.is_empty() or not has_room_for(_tray[0]):
+		return false
+	add_snack(_tray.pop_front())
+	EventBus.tray_changed.emit()
+	return true
 
 
 # --- Mejoras (GDD 8) ---
@@ -863,12 +892,11 @@ func remove_from_cart(snack_id: StringName) -> bool:
 	return true
 
 
-## Paga el carrito snack por snack, en el orden en que se agregó. Lo que no
-## se pudo comprar (no alcanzó el dinero, no hay lugar…) se queda en el
-## carrito. Devuelve {"bought": cuántos, "spent": $, "failure": BuyResult
-## del primer snack que no se pudo comprar, u OK si se compró todo}.
-## TEMPORAL: hoy lo comprado va directo al inventario (buy_snack); con la
-## bandeja de la máquina irá a la bandeja y no exigirá lugar.
+## Paga el carrito snack por snack, en el orden en que se agregó; lo pagado
+## cae a la bandeja. Lo que no se pudo comprar (no alcanzó el dinero, se
+## agotó…) se queda en el carrito. Devuelve {"bought": cuántos, "spent": $,
+## "failure": BuyResult del primer snack que no se pudo comprar, u OK si se
+## compró todo}.
 func checkout_cart() -> Dictionary:
 	var bought := 0
 	var spent := 0
