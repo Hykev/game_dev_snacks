@@ -41,7 +41,7 @@ El GDD completo está en `docs/GDD.md`; este archivo resume lo que importa para 
 ## Rendimiento
 
 - Mundo 3D dentro de un `SubViewport` de 640×360 escalado sin suavizado (nearest); UI encima a resolución completa.
-- Física solo en los snacks de la mesa (máx. ~6 `RigidBody3D`). Los tazos **no** usan física: se acomodan en casillas de la zona de tazos.
+- Física solo en la mesa: los snacks y los tazos (`RigidBody3D`). Los tazos caen y se apilan en la bandeja de tazos (máx. `GameState.MAX_TABLE_TAZOS` = 50, por rendimiento); paredes invisibles en la capa `tazo_walls` solo los detienen a ellos, y un `Area3D` los regresa si se salen. Quietos se duermen y casi no cuestan.
 - Los bocados no son objetos: contador + partículas + sonido.
 - Pools para objetos que aparecen seguido (números flotantes, partículas).
 - Objetivo: 60 FPS en una PC modesta con gráfica integrada.

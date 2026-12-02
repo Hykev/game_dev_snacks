@@ -105,6 +105,8 @@ debug_menu={
 [layer_names]
 
 3d_physics/layer_3="machine_controls"
+3d_physics/layer_4="tazos"
+3d_physics/layer_5="tazo_walls"
 
 [physics]
 

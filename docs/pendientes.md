@@ -37,7 +37,10 @@ Se hace por pasos (GDD 5.1):
 
 - Revelación animada del tazo (vuela a la cámara, gira, destello por rareza; GDD 3 Juice).
 - Teclas C / V / R con el cursor sobre la ficha (requiere acciones nuevas en el Input Map).
-- **Tazos en la mesa como baraja (después de la máquina 3D):** hoy solo se ven 8 y los demás aparecen al vender. Nuevo diseño: límite alto de tazos en la mesa; todos se ven a la vez, apilados al azar en la zona de tazos con física y gravedad, pero solo visual (no se arrastran ni se caen como los snacks). Clic en el lado izquierdo de la mesa abre un **carrusel infinito** tipo baraja: un tazo al centro y los demás a los lados, cada vez más oscuros; la rueda del ratón los rota. Los detalles (y coleccionar/empacar/reciclar) se ven solo desde el carrusel. Ojo con el presupuesto de física (CLAUDE.md: los tazos no usan física; aquí sería solo al caer y luego quietos/congelados).
+- **Tazos en la mesa como baraja:**
+  1. **Hecho:** bandeja de tazos con física real (`TazoBody`, `TazoTray` en la mesa): caen al azar y se apilan, los snacks que caen o se lanzan encima los empujan, paredes invisibles (capa `tazo_walls`) y red de seguridad (`Area3D` que los vuelve a soltar si se salen). Máximo 50 (`GameState.MAX_TABLE_TAZOS`): con la bandeja llena no se abren snacks. Al cargar la partida vuelven a caer (no se guardan posiciones). F1: «Tazos +10 en la mesa». TEMPORAL: clic en un tazo abre su carta directo.
+  2. **Siguiente:** carrusel infinito (clic en la bandeja lo abre; un tazo al centro y los demás a los lados, más oscuros; la rueda rota). Coleccionar / empacar / reciclar solo desde ahí.
+  - Notas: los snacks sostenidos van a 25 cm (`GrabController.hold_height`), así que pasan por encima del montón; empujan al soltarlos o lanzarlos. Jolt deja que los tazos se hundan unos mm en la mesa (penetration slop); revisarlo con el modelo final.
 - Contenido: series completas de 15 tazos (hoy 5 por serie, nombres provisionales).
 - Sistemas pendientes de LootSystem: anti-mala-racha, holográfico, mal impreso, fragmentos mágicos, Corruptos y el Error 67.
 - Álbumes en la repisa (la colección ya existe en `GameState`).

@@ -19,9 +19,11 @@ const DAILY_STOCK := 5
 # Casillas activas al empezar (GDD 5.1: solo A1 y A2). Las demás se
 # activarán con la mejora «Licencia de Sabor».
 const STARTING_UNLOCKED_SNACKS: Array[StringName] = [&"lzy", &"drk"]
-# Casillas de la zona de tazos de la mesa (GDD 5.3). Lo subirá la mejora
-# «Zona de Tazos Ampliada».
-const MAX_TABLE_TAZOS := 8
+# Tazos que caben en la bandeja de tazos de la mesa (GDD 5.3): bastantes
+# para apilarse, pocos para que no parezca que se desborda y para cuidar el
+# rendimiento (cada uno es un cuerpo físico). Con la bandeja llena no se
+# abren más snacks. TEMPORAL: lo subirá «Zona de Tazos Ampliada».
+const MAX_TABLE_TAZOS := 50
 # Llenura máxima (GDD 5.4). La subirá la mejora «Estómago Elástico».
 const MAX_FULLNESS := 100.0
 # Al llegar al tope quedas «lleno» (no comes, caminas lento) hasta bajar de
@@ -759,10 +761,17 @@ func _remove_table_tazo(index: int) -> void:
 	EventBus.table_tazos_changed.emit()
 
 
+## ¿Se puede abrir otro snack? Cada snack abierto dará un tazo, así que
+## solo si los tazos de la mesa más `open_snacks` (los ya abiertos) más el
+## nuevo caben en la bandeja. Así la bandeja nunca pasa de MAX_TABLE_TAZOS.
+func can_open_snack(open_snacks: int) -> bool:
+	return _table_tazos.size() + open_snacks < MAX_TABLE_TAZOS
+
+
 ## Se terminó un snack: tira su premio con LootSystem y deja el tazo sobre
 ## la mesa. Devuelve el id del tazo que salió (&"" si el snack no existe).
-## Si la zona de tazos está llena, el tazo igual se guarda (el GDD prevé una
-## pila al borde de la mesa).
+## El límite de la bandeja se cuida al abrir (can_open_snack), no aquí: un
+## snack ya abierto siempre da su tazo.
 func resolve_finished_snack(snack_id: StringName) -> StringName:
 	var snack := Database.get_snack(snack_id)
 	if snack == null:

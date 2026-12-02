@@ -54,6 +54,7 @@ func _build_buttons() -> void:
 		["Llenura al tope", func() -> void: GameState.add_fullness(GameState.MAX_FULLNESS)],
 		["Vaciar llenura", func() -> void: GameState.reduce_fullness(GameState.MAX_FULLNESS)],
 		["Reponer la máquina", func() -> void: GameState.restock_machine()],
+		["Tazos +10 en la mesa (como comer 10 Lazy's)", _add_table_tazos],
 		["Mejora «Vidrio Táctil» (clic directo): sí / no", _toggle_touch_glass],
 		["Reloj: pausar / reanudar", func() -> void: TimeManager.set_paused(not TimeManager.is_paused())],
 		["Reloj ×1", func() -> void: TimeManager.time_scale = 1.0],
@@ -80,6 +81,15 @@ func _build_buttons() -> void:
 func _toggle_touch_glass() -> void:
 	var upgrade_id := &"touch_glass"
 	GameState.set_upgrade_level(upgrade_id, 0 if GameState.has_upgrade(upgrade_id) else 1)
+
+
+# Para probar la bandeja de tazos llena sin comer 50 snacks. Usa la misma
+# operación que terminar un snack (tira el premio con LootSystem), sin pasar
+# del límite de la bandeja.
+func _add_table_tazos() -> void:
+	var room := GameState.MAX_TABLE_TAZOS - GameState.get_table_tazos().size()
+	for i in mini(10, room):
+		GameState.resolve_finished_snack(&"lzy")
 
 
 func _skip_to_late_night() -> void:

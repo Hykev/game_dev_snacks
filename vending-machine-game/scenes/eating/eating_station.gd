@@ -11,21 +11,31 @@ extends Node3D
 ##   (eat) solo el que se sostiene. El movimiento lo hace el GrabController.
 ## - Recoger: un snack que cae fuera de la mesa se puede recoger caminando y
 ##   vuelve a la zona de comer. TableSurface avisa cuándo sale o entra.
-## - Tazos: al terminar un snack le pide a GameState que tire el premio, y
-##   muestra los tazos que esperan en la zona de tazos (casillas fijas).
+## - Tazos: al terminar un snack le pide a GameState que tire el premio. Los
+##   tazos que esperan caen con física en la bandeja de tazos (izquierda) y
+##   se pueden empujar con los snacks; paredes invisibles los mantienen
+##   dentro. Con la bandeja llena (GameState.MAX_TABLE_TAZOS) no se abren
+##   más snacks.
 ##
 ## Solo procesa entrada y cursor mientras el jugador está sentado.
 
 # Escena del snack físico. preload la carga al compilar el script, no a
 # mitad del juego (principio 8).
 const SNACK_BODY_SCENE := preload("res://scenes/eating/snack_body.tscn")
-const TAZO_TOKEN_SCENE := preload("res://scenes/eating/tazo_token.tscn")
-# Cuadrícula de casillas de la zona de tazos: 2 columnas × 4 filas = 8.
-const TAZO_COLUMNS := 2
-const TAZO_ROWS := 4
-# Distancia (m) del cursor al centro de una ficha para considerarla señalada.
-# Un poco más que su radio (0.06) para que sea fácil apuntarle.
-const TAZO_PICK_RADIUS := 0.08
+const TAZO_BODY_SCENE := preload("res://scenes/eating/tazo_body.tscn")
+# Capa de física «tazos» (capa 4 = valor 8): el cursor los señala sin
+# estorbar al agarrar snacks (que buscan en la capa 1).
+const TAZO_PICK_MASK := 8
+const TAZO_PICK_RAY_LENGTH := 3.0
+# Medio interior de la bandeja de tazos (x, z) en metros; debe coincidir con
+# las paredes de TazoTray en la escena. Los tazos caen dentro, lejos del borde.
+const TAZO_TRAY_HALF_SIZE := Vector2(0.31, 0.36)
+const TAZO_RADIUS := 0.06
+# Altura desde la que cae un tazo nuevo. Si caen varios en el mismo frame
+# (al cargar la partida, F1), cada uno sale un poco más arriba para que no
+# nazcan encimados.
+const TAZO_DROP_HEIGHT := 0.3
+const TAZO_DROP_STEP := 0.03
 # Snacks ABIERTOS a la vez sobre la mesa (GDD 5.3). Los que se cayeron al
 # piso o están en el inventario no cuentan. Lo subirá «Mesa Extensible».
 # No hay límite de snacks colocados: tirarlos de la mesa es parte del chiste.
@@ -43,16 +53,25 @@ const SLOT_ACTIONS: Array[StringName] = [&"slot_1", &"slot_2", &"slot_3"]
 @onready var _eat_zone: TableZone = %EatZone
 @onready var _tazo_zone: TableZone = %TazoZone
 @onready var _snacks_root: Node3D = %Snacks
+@onready var _tazo_tray: Node3D = %TazoTray
+@onready var _tazos_root: Node3D = %Tazos
+# Volumen del interior de la bandeja de tazos: red de seguridad por si un
+# tazo se sale de algún modo (aplastado contra la mesa, empujón raro).
+@onready var _tazo_tray_inside: Area3D = %Inside
 # Volumen sobre la mesa: sus señales dicen si un snack está encima o se cayó.
 @onready var _table_surface: Area3D = %TableSurface
 
 var _is_active := false
 var _hovered_zone: TableZone = null
 var _hovered_snack: SnackBody = null
-# Grupo fijo (pool) de fichas: una por casilla de la zona de tazos.
-var _tazo_tokens: Array[TazoToken] = []
-# Índice de la ficha bajo el cursor (-1 si ninguna).
-var _hovered_tazo_index := -1
+# Tazos físicos en la bandeja, en el MISMO orden que GameState.get_table_tazos()
+# (así el índice de un cuerpo es su índice en GameState).
+var _tazo_bodies: Array[TazoBody] = []
+# Tazo bajo el cursor (null si ninguno).
+var _hovered_tazo: TazoBody = null
+# Cuántos tazos se soltaron en el frame de física actual (para escalonarlos).
+var _drop_frame := -1
+var _drops_in_frame := 0
 # Mientras la carta de un tazo está abierta, la mesa no acepta entrada
 # (para no agarrar ni comer "a través" de la carta).
 var _is_card_open := false
@@ -65,39 +84,80 @@ func _ready() -> void:
 	EventBus.player_mode_changed.connect(_on_player_mode_changed)
 	_table_surface.body_entered.connect(_on_table_surface_body_changed.bind(true))
 	_table_surface.body_exited.connect(_on_table_surface_body_changed.bind(false))
-	EventBus.table_tazos_changed.connect(_refresh_tazo_tokens)
+	EventBus.table_tazos_changed.connect(_sync_tazo_bodies)
+	_tazo_tray_inside.body_exited.connect(_on_tazo_left_tray)
 	EventBus.tazo_card_closed.connect(func() -> void: _is_card_open = false)
 	EventBus.save_requested.connect(_on_save_requested)
 	# Si se cargó una partida, recrear los snacks que estaban sueltos.
 	_restore_loose_snacks()
-	_create_tazo_tokens()
-	_refresh_tazo_tokens()
+	# Los tazos que había en la mesa vuelven a caer (no se guardan posiciones).
+	_sync_tazo_bodies()
 	# Sin jugador sentado no hay nada que calcular cada frame.
 	set_physics_process(false)
 
 
-## Crea una ficha oculta por casilla, una sola vez al iniciar (pool).
-func _create_tazo_tokens() -> void:
-	var slot_count := TAZO_COLUMNS * TAZO_ROWS
-	for i in slot_count:
-		var token := TAZO_TOKEN_SCENE.instantiate() as TazoToken
-		_tazo_zone.add_child(token)
-		token.global_position = _tazo_zone.get_slot_position(i, TAZO_COLUMNS, TAZO_ROWS)
-		token.hide()
-		_tazo_tokens.append(token)
-
-
-## Muestra en cada casilla el tazo que le toca (según GameState) y oculta
-## las casillas libres. Se llama solo cuando llega la señal, no cada frame.
-func _refresh_tazo_tokens() -> void:
-	var table_tazos := GameState.get_table_tazos()
-	for i in _tazo_tokens.size():
-		if i < table_tazos.size():
-			_tazo_tokens[i].show_tazo(Database.get_tazo(table_tazos[i]["tazo_id"]))
+## Hace que los tazos físicos coincidan con GameState (la lista manda):
+## los que ya no están (coleccionados, empacados, reciclados, otra partida)
+## se borran y los nuevos caen en la bandeja. Se llama al iniciar y con
+## cada table_tazos_changed, nunca cada frame.
+func _sync_tazo_bodies() -> void:
+	var entries := GameState.get_table_tazos()
+	# Recorrer ambas listas a la par: si el cuerpo i no coincide con la
+	# entrada i, ese tazo salió de la mesa.
+	var i := 0
+	while i < _tazo_bodies.size():
+		if i < entries.size() and _tazo_bodies[i].tazo_id == entries[i]["tazo_id"]:
+			i += 1
 		else:
-			_tazo_tokens[i].hide()
-	# Las fichas se corrieron de lugar: el resaltado anterior ya no aplica.
-	_set_hovered_tazo(-1)
+			_tazo_bodies[i].queue_free()
+			_tazo_bodies.remove_at(i)
+	# Lo que falta son tazos nuevos: caen en la bandeja.
+	for j in range(_tazo_bodies.size(), entries.size()):
+		_drop_tazo(Database.get_tazo(entries[j]["tazo_id"]))
+	# Los tazos cambiaron: el resaltado anterior ya no aplica.
+	_set_hovered_tazo(null)
+
+
+## Crea un tazo físico y lo suelta en la bandeja.
+func _drop_tazo(tazo: TazoData) -> void:
+	var body := TAZO_BODY_SCENE.instantiate() as TazoBody
+	_tazos_root.add_child(body)
+	body.show_tazo(tazo)
+	_place_tazo_above_tray(body)
+	_tazo_bodies.append(body)
+
+
+## Pone el tazo sobre un punto al azar de la bandeja, un poco inclinado
+## para que caiga girando y se apile de forma natural. Si ya se soltaron
+## otros en este frame de física, sale más arriba para no nacer encimado.
+func _place_tazo_above_tray(body: TazoBody) -> void:
+	var frame := Engine.get_physics_frames()
+	if frame != _drop_frame:
+		_drop_frame = frame
+		_drops_in_frame = 0
+	var height := TAZO_DROP_HEIGHT + _drops_in_frame * TAZO_DROP_STEP
+	_drops_in_frame += 1
+	var margin := TAZO_RADIUS + 0.01
+	var local := Vector3(
+		randf_range(-TAZO_TRAY_HALF_SIZE.x + margin, TAZO_TRAY_HALF_SIZE.x - margin),
+		height,
+		randf_range(-TAZO_TRAY_HALF_SIZE.y + margin, TAZO_TRAY_HALF_SIZE.y - margin))
+	body.global_position = _tazo_tray.to_global(local)
+	body.rotation = Vector3(randf_range(-0.4, 0.4), randf() * TAU, randf_range(-0.4, 0.4))
+	body.linear_velocity = Vector3.ZERO
+	body.angular_velocity = Vector3.ZERO
+
+
+## Un tazo salió del interior de la bandeja (no debería: las paredes lo
+## impiden, pero un snack puede aplastarlo contra la mesa). Vuelve a caer
+## desde arriba. Se aplaza porque no se puede mover un cuerpo mientras la
+## física avisa de sus choques.
+func _on_tazo_left_tray(body: Node3D) -> void:
+	var tazo := body as TazoBody
+	# Al borrar un tazo (coleccionado, reciclado) también «sale»: se ignora.
+	if tazo == null or tazo.is_queued_for_deletion():
+		return
+	_place_tazo_above_tray.call_deferred(tazo)
 
 
 ## Un cuerpo entró o salió del volumen sobre la mesa. Solo nos importan los
@@ -148,7 +208,7 @@ func _on_player_mode_changed(mode: int) -> void:
 		_grab_controller.release()
 		_set_hovered_zone(null)
 		_set_hovered_snack(null)
-		_set_hovered_tazo(-1)
+		_set_hovered_tazo(null)
 
 
 func _physics_process(_delta: float) -> void:
@@ -163,34 +223,24 @@ func _physics_process(_delta: float) -> void:
 				break
 	_set_hovered_zone(zone)
 	_set_hovered_snack(_grab_controller.get_snack_under_cursor())
-	# Las fichas no tienen física: basta medir la distancia del cursor a cada
-	# una sobre la mesa. Si el cursor está sobre un snack, el snack gana.
-	var tazo_index := -1
-	if point != null and _hovered_snack == null and _grab_controller.held_body == null:
-		tazo_index = _find_tazo_token_at(point)
-	_set_hovered_tazo(tazo_index)
+	# Tazo bajo el cursor (rayo solo en la capa «tazos»). Si el cursor está
+	# sobre un snack o se sostiene uno, el snack gana.
+	var tazo: TazoBody = null
+	if _hovered_snack == null and _grab_controller.held_body == null:
+		var hit := ScreenCursor.pick(_view_camera, TAZO_PICK_MASK, TAZO_PICK_RAY_LENGTH)
+		tazo = hit.get("collider") as TazoBody
+	_set_hovered_tazo(tazo)
 
 
-func _find_tazo_token_at(point: Vector3) -> int:
-	for i in _tazo_tokens.size():
-		var token := _tazo_tokens[i]
-		if not token.visible:
-			continue
-		var offset := token.global_position - point
-		offset.y = 0.0
-		if offset.length() <= TAZO_PICK_RADIUS:
-			return i
-	return -1
-
-
-func _set_hovered_tazo(index: int) -> void:
-	if index == _hovered_tazo_index:
+func _set_hovered_tazo(body: TazoBody) -> void:
+	if body == _hovered_tazo:
 		return
-	if _hovered_tazo_index >= 0:
-		_tazo_tokens[_hovered_tazo_index].set_highlighted(false)
-	_hovered_tazo_index = index
-	if index >= 0:
-		_tazo_tokens[index].set_highlighted(true)
+	# Un tazo que se acaba de borrar ya no se puede apagar (no existe).
+	if is_instance_valid(_hovered_tazo):
+		_hovered_tazo.set_hovered(false)
+	_hovered_tazo = body
+	if body != null:
+		body.set_hovered(true)
 
 
 func _set_hovered_zone(zone: TableZone) -> void:
@@ -230,10 +280,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("grab"):
 		if _hovered_snack != null:
 			_grab_controller.start_grab(_hovered_snack)
-		elif _hovered_tazo_index >= 0:
-			# Clic sobre una ficha: la UI muestra su carta.
+		elif is_instance_valid(_hovered_tazo):
+			# Clic sobre un tazo: la UI muestra su carta. TEMPORAL: llegará el
+			# carrusel de tazos y los detalles se verán solo desde ahí.
 			_is_card_open = true
-			EventBus.tazo_card_requested.emit(_hovered_tazo_index)
+			EventBus.tazo_card_requested.emit(_tazo_bodies.find(_hovered_tazo))
 	elif event.is_action_released("grab"):
 		_grab_controller.release()
 	elif event.is_action_pressed("interact"):
@@ -331,8 +382,23 @@ func _open_snack(body: SnackBody) -> void:
 	# GDD 5.3: máximo de snacks abiertos a la vez (mejorable).
 	if _get_open_snacks().size() >= MAX_OPEN_SNACKS:
 		return
+	# Cada snack abierto dará un tazo: no se abre si ya no cabrían todos en
+	# la bandeja. Cuentan también los abiertos que se cayeron al piso.
+	if not GameState.can_open_snack(_count_open_snack_bodies()):
+		EventBus.notification_requested.emit(tr("La bandeja de tazos está llena (%d). Colecciona, empaca o recicla alguno.") % GameState.MAX_TABLE_TAZOS)
+		return
 	body.open()
 	EventBus.snack_opened.emit(body.snack.id)
+
+
+## Snacks abiertos en la mesa o en el piso (todos darán un tazo al terminarse).
+func _count_open_snack_bodies() -> int:
+	var count := 0
+	for child in _snacks_root.get_children():
+		var body := child as SnackBody
+		if body != null and body.is_open and not body.is_queued_for_deletion():
+			count += 1
+	return count
 
 
 func _eat_from(body: SnackBody) -> void:

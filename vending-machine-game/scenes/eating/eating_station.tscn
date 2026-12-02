@@ -26,6 +26,26 @@ size = Vector3(1.2, 0.45, 0.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
 size = Vector3(1.7, 0.9, 1.7)
 
+[sub_resource type="StandardMaterial3D" id="Mat_tazo_tray"]
+albedo_color = Color(0.36, 0.25, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tray_rim_x"]
+material = SubResource("Mat_tazo_tray")
+size = Vector3(0.65, 0.03, 0.015)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tray_rim_z"]
+material = SubResource("Mat_tazo_tray")
+size = Vector3(0.015, 0.03, 0.72)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tray_wall_x"]
+size = Vector3(0.82, 0.6, 0.05)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tray_wall_z"]
+size = Vector3(0.05, 0.6, 0.82)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tray_inside"]
+size = Vector3(0.62, 0.6, 0.72)
+
 [node name="EatingStation" type="Node3D"]
 script = ExtResource("1_station")
 
@@ -85,6 +105,59 @@ base_color = Color(0.3, 0.6, 1, 0.12)
 highlight_color = Color(0.3, 0.6, 1, 0.35)
 
 [node name="Snacks" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="TazoTray" type="Node3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.75, 0)
+
+[node name="RimFront" type="MeshInstance3D" parent="TazoTray"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0.3675)
+mesh = SubResource("BoxMesh_tray_rim_x")
+
+[node name="RimBack" type="MeshInstance3D" parent="TazoTray"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, -0.3675)
+mesh = SubResource("BoxMesh_tray_rim_x")
+
+[node name="RimLeft" type="MeshInstance3D" parent="TazoTray"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3175, 0.015, 0)
+mesh = SubResource("BoxMesh_tray_rim_z")
+
+[node name="RimRight" type="MeshInstance3D" parent="TazoTray"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3175, 0.015, 0)
+mesh = SubResource("BoxMesh_tray_rim_z")
+
+[node name="Walls" type="StaticBody3D" parent="TazoTray"]
+collision_layer = 16
+collision_mask = 0
+
+[node name="WallFront" type="CollisionShape3D" parent="TazoTray/Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.385)
+shape = SubResource("BoxShape3D_tray_wall_x")
+
+[node name="WallBack" type="CollisionShape3D" parent="TazoTray/Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -0.385)
+shape = SubResource("BoxShape3D_tray_wall_x")
+
+[node name="WallLeft" type="CollisionShape3D" parent="TazoTray/Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.335, 0.3, 0)
+shape = SubResource("BoxShape3D_tray_wall_z")
+
+[node name="WallRight" type="CollisionShape3D" parent="TazoTray/Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.335, 0.3, 0)
+shape = SubResource("BoxShape3D_tray_wall_z")
+
+[node name="Inside" type="Area3D" parent="TazoTray"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+collision_layer = 0
+collision_mask = 8
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TazoTray/Inside"]
+shape = SubResource("BoxShape3D_tray_inside")
+
+[node name="Tazos" type="Node3D" parent="."]
 unique_name_in_owner = true
 
 [node name="BoxSpot" type="Marker3D" parent="."]

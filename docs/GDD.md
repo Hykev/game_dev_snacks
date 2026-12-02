@@ -208,7 +208,7 @@ Al sentarse, la cámara pasa a una vista fija sobre la mesa y el ratón se liber
 
 - **Dos zonas en la mesa,** marcadas como dos recuadros que brillan al pasar el ratón:
   - **Derecha, zona de comer:** donde se colocan, abren y comen los snacks.
-  - **Izquierda, zona de tazos:** cuando sale un tazo, vuela hacia la cámara (la revelación), gira y se acomoda solo en la siguiente casilla libre de esta zona.
+  - **Izquierda, bandeja de tazos:** una bandeja poco profunda donde cada tazo que sale cae con física y se apila al azar sobre los demás. Los snacks que caen o se lanzan encima los empujan (es satisfactorio moverlos), pero los tazos nunca se salen: paredes invisibles solo para ellos. Pendiente: antes de caer, el tazo vuela hacia la cámara (la revelación) y gira.
 - **Colocar:** 1–8 pone el snack en la zona de comer (cae con físicas).
 - **Agarrar y mover:** clic izquierdo sostenido; el snack sigue al ratón en el aire con físicas suaves. Soltarlo lo deja caer. Puedes soltar el snack en cualquier momento para revisar tus tazos.
   - *Pendiente (junto con Agitar):* la bolsa se sujeta de la parte de arriba y cuelga con física mientras se sostiene (se balancea como péndulo), en vez de moverse rígida desde su centro.
@@ -216,8 +216,8 @@ Al sentarse, la cámara pasa a una vista fija sobre la mesa y el ratón se liber
 - **Abrir:** E con el snack agarrado (o señalado). Hay 5 tipos de envase con su animación: bolsa, tubo, envoltura, caja y huevo (sección 6).
 - **Comer:** Espacio = un bocado del snack abierto que **sostienes** con clic izquierdo (señalarlo no basta). Cada snack tiene N bocados; el premio está en un bocado al azar. Mantener Espacio come en cadena después de comprar la mejora «Masticación Continua».
 - **Agitar:** sacudir el snack abierto con el ratón (movimiento rápido) tiene probabilidad de que el premio salga antes. Es la única mecánica de habilidad y premia jugar activo.
-- **Revisar tazos:** clic en un tazo de la zona izquierda abre su carta (nombre, serie, rareza, valor, «ya lo tienes») con los botones Coleccionar / Vender / Reciclar.
-- **Capacidad:** 2 snacks abiertos a la vez y 8 casillas de tazos al inicio (mejorables). Si la zona de tazos se llena, los nuevos se apilan en una pila al borde que se puede abrir como lista.
+- **Revisar tazos:** clic en la bandeja de tazos abre un **carrusel infinito** tipo baraja: un tazo al centro y los demás a los lados, cada vez más oscuros; la rueda del ratón los rota. Desde el carrusel se ve su carta (nombre, serie, rareza, valor, «ya lo tienes») con los botones Coleccionar / Vender / Reciclar. (Hoy, mientras llega el carrusel, clic en un tazo abre su carta directo.)
+- **Capacidad:** 2 snacks abiertos a la vez y 50 tazos en la bandeja (mejorables). Con la bandeja llena no se puede abrir otro snack (cuentan también los ya abiertos, que darán su tazo) hasta coleccionar, empacar o reciclar alguno.
 
 ### 5.4 Llenura y baño
 
@@ -417,7 +417,7 @@ Costos base en la moneda indicada; cada nivel sube con la fórmula de la secció
 | Bolsillos Profundos | +1 espacio de inventario | 5 | $40 | Cap. 1 |
 | Bolsa de Super | +2 a la pila máxima por espacio | 4 | $100 | Cap. 1 |
 | Mesa Extensible | +1 snack abierto a la vez en la zona de comer | 3 | $250 | Cap. 1 |
-| Zona de Tazos Ampliada | +4 casillas en la zona de tazos | 3 | $150 | Cap. 1 |
+| Zona de Tazos Ampliada | +10 tazos en la bandeja de tazos | 3 | $150 | Cap. 1 |
 | Repisa Nueva | Espacio para los álbumes del capítulo siguiente (decorativo + necesario) | 4 | $500 | Por capítulo |
 | Sofá con Ruedas | La silla de la mesa queda junto a la máquina: compras sin levantarte | 1 | $3.000 | Cap. 3 |
 | Caja Fuerte | El Error 67 no toca un 25 % de tu efectivo | 2 | $2.500 | Cap. 3 |
@@ -865,7 +865,7 @@ Versión: la estable más reciente de Godot 4 al empezar, con GDScript. Solo se 
 - `Apartment.tscn`: el apartamento de Blender + las zonas interactuables. Los grupos de basura y decoración por capítulo son nodos que se muestran u ocultan.
 - `Player.tscn`: `CharacterBody3D` + cámara + `RayCast3D` para interactuar. Tiene un **modo** activo: CAMINAR, MESA, TELÉFONO, MÁQUINA, BAÑO, DIÁLOGO, DORMIR. Solo el modo activo procesa entrada; cambiar de modo cambia cámara y captura del ratón en un solo lugar.
 - `Interactable` (componente): un `Area3D` reutilizable con texto de ayuda y señal `interacted`. Máquina, cama, baño, TV y puerta son lo mismo con distinto script de respuesta.
-- `EatingStation.tscn`: cámara fija, dos `Area3D` (zona de comer y zona de tazos) que se iluminan al pasar el ratón, `GrabController` (rayo del cursor a un plano sobre la mesa; el objeto agarrado sigue el punto con velocidad, no se teletransporta, así la física sigue estable), `SnackBody` (`RigidBody3D`) y `TazoZone` (casillas fijas donde se acomodan los tazos; no usan física, solo una animación hacia su casilla).
+- `EatingStation.tscn`: cámara fija, dos `Area3D` (zona de comer y zona de tazos) que se iluminan al pasar el ratón, `GrabController` (rayo del cursor a un plano sobre la mesa; el objeto agarrado sigue el punto con velocidad, no se teletransporta, así la física sigue estable), `SnackBody` (`RigidBody3D`), `TazoBody` (`RigidBody3D` ligero con gravedad ×3) y `TazoTray` (bandeja con paredes invisibles en la capa `tazo_walls` y un `Area3D` que regresa a los tazos que se salgan).
 - `Phone.tscn`: pantalla de inicio + cada app como escena que hereda de `PhoneApp`.
 
 ### Rendimiento (presupuestos)
