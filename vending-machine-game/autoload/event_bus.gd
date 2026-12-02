@@ -107,14 +107,14 @@ signal collection_changed()
 @warning_ignore("unused_signal")
 signal shines_changed(amount: int)
 
-## La mesa pide mostrar la carta del tazo en la posición `index` de los
-## tazos sobre la mesa. La carta (UI) responde.
+## La mesa pide abrir el carrusel de tazos con el tazo en la posición
+## `index` (de los tazos sobre la mesa) al centro. El carrusel (UI) responde.
 @warning_ignore("unused_signal")
-signal tazo_card_requested(index: int)
+signal tazo_carousel_requested(index: int)
 
-## La carta del tazo se cerró; la mesa vuelve a aceptar entrada.
+## El carrusel de tazos se cerró; la mesa vuelve a aceptar entrada.
 @warning_ignore("unused_signal")
-signal tazo_card_closed()
+signal tazo_carousel_closed()
 
 # --- Llenura y baño ---
 

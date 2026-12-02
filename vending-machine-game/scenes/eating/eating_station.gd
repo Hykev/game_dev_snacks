@@ -54,7 +54,7 @@ var _hovered_snack: SnackBody = null
 var _hovered_tazo: TazoBody = null
 # Mientras la carta de un tazo está abierta, la mesa no acepta entrada
 # (para no agarrar ni comer "a través" de la carta).
-var _is_card_open := false
+var _is_carousel_open := false
 
 
 func _ready() -> void:
@@ -66,7 +66,7 @@ func _ready() -> void:
 	_table_surface.body_exited.connect(_on_table_surface_body_changed.bind(false))
 	# Los tazos cambiaron (y quizá se borró el señalado): sin resaltado.
 	EventBus.table_tazos_changed.connect(_set_hovered_tazo.bind(null))
-	EventBus.tazo_card_closed.connect(func() -> void: _is_card_open = false)
+	EventBus.tazo_carousel_closed.connect(func() -> void: _is_carousel_open = false)
 	EventBus.save_requested.connect(_on_save_requested)
 	# Si se cargó una partida, recrear los snacks que estaban sueltos.
 	_restore_loose_snacks()
@@ -178,7 +178,7 @@ func _set_hovered_snack(body: SnackBody) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _is_active or _is_card_open:
+	if not _is_active or _is_carousel_open:
 		return
 	for i in SLOT_ACTIONS.size():
 		if event.is_action_pressed(SLOT_ACTIONS[i]):
@@ -195,10 +195,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _hovered_snack != null:
 			_grab_controller.start_grab(_hovered_snack)
 		elif is_instance_valid(_hovered_tazo):
-			# Clic sobre un tazo: la UI muestra su carta. TEMPORAL: llegará el
-			# carrusel de tazos y los detalles se verán solo desde ahí.
-			_is_card_open = true
-			EventBus.tazo_card_requested.emit(_tazo_tray.index_of(_hovered_tazo))
+			# Clic sobre un tazo: el carrusel se abre con ese tazo al centro.
+			_open_tazo_carousel(_tazo_tray.index_of(_hovered_tazo))
+		elif _hovered_zone == _tazo_zone and not GameState.get_table_tazos().is_empty():
+			# Clic en la bandeja (no en un tazo): abre en el más nuevo.
+			_open_tazo_carousel(GameState.get_table_tazos().size() - 1)
 	elif event.is_action_released("grab"):
 		_grab_controller.release()
 	elif event.is_action_pressed("interact"):
@@ -208,6 +209,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## Pide a la UI el carrusel de tazos (con `index` al centro). Mientras esté
+## abierto, la mesa no acepta entrada.
+func _open_tazo_carousel(index: int) -> void:
+	if index < 0:
+		return
+	_is_carousel_open = true
+	_set_hovered_tazo(null)
+	EventBus.tazo_carousel_requested.emit(index)
 
 
 ## Saca un snack del espacio `slot_index` y lo suelta en la zona de comer.
