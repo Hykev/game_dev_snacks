@@ -15,10 +15,13 @@ extends StaticBody3D
 ##   5. Clic izquierdo en una casilla la agrega directo, solo con la mejora
 ##      «Vidrio Táctil» (fricción que se compra, GDD 8). Clic derecho en una
 ##      casilla siempre quita una del carrito.
-##   6. Lo pagado cae a la bandeja. Cursor al borde de abajo → la cámara
+##   6. < con la pantalla chica vacía quita el último snack agregado al
+##      carrito (un «deshacer»; presionarlo varias veces lo vacía).
+##   7. Lo pagado cae a la bandeja. Cursor al borde de abajo → la cámara
 ##      baja a la bandeja; al borde de arriba → vuelve al frente (sin clic,
 ##      estilo FNAF 1). Clic en la tapa la abre o cierra; con la tapa
-##      abierta, E guarda un snack en el inventario. Si no cabe, se queda.
+##      abierta, clic en una bolsa (o E, la primera) la guarda en el
+##      inventario. Si no cabe, se queda.
 ##
 ## La máquina no guarda estado: el carrito, el stock, la bandeja, el dinero
 ## y las mejoras viven en GameState. Aquí solo se ve qué señala el cursor,
@@ -107,7 +110,7 @@ var _tray_open := false
 var _view_tween: Tween
 var _flap_tween: Tween
 # Bolsas de la bandeja, creadas una vez (pool) y mostradas según GameState.
-var _tray_meshes: Array[MeshInstance3D] = []
+var _tray_bags: Array[TrayItem] = []
 var _tray_overflow_label: Label3D
 
 
@@ -170,20 +173,15 @@ func _build_keypad() -> void:
 
 
 # Crea las bolsas de la bandeja (TRAY_VISIBLE_ITEMS, ocultas) y el «+N».
-# Son solo dibujos: no tienen física ni se pueden señalar.
+# Las bolsas se pueden señalar (clic = guardar), pero no tienen física.
 func _build_tray() -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = TRAY_ITEM_SIZE
 	var first_x := -(TRAY_VISIBLE_ITEMS - 1) * TRAY_ITEM_SPACING / 2.0
 	for i in TRAY_VISIBLE_ITEMS:
-		var item := MeshInstance3D.new()
-		item.mesh = mesh
-		# Cada bolsa lleva su propio material para pintarla del color de su snack.
-		item.material_override = StandardMaterial3D.new()
-		item.position = Vector3(first_x + i * TRAY_ITEM_SPACING, TRAY_ITEM_SIZE.y / 2.0, 0.0)
-		item.visible = false
-		_tray_items.add_child(item)
-		_tray_meshes.append(item)
+		var bag := TrayItem.new()
+		bag.position = Vector3(first_x + i * TRAY_ITEM_SPACING, TRAY_ITEM_SIZE.y / 2.0, 0.0)
+		_tray_items.add_child(bag)
+		bag.setup(i, TRAY_ITEM_SIZE, CONTROLS_LAYER_MASK)
+		_tray_bags.append(bag)
 	_tray_overflow_label = Label3D.new()
 	_tray_overflow_label.pixel_size = 0.001
 	_tray_overflow_label.font_size = 40
@@ -217,12 +215,15 @@ func _physics_process(_delta: float) -> void:
 	_check_screen_edges()
 	var hit := ScreenCursor.pick(_view_camera, CONTROLS_LAYER_MASK, PICK_RAY_LENGTH)
 	var target := hit.get("collider") as Node3D
-	if not (target is MachineSlot or target is MachineButton):
+	if not (target is MachineSlot or target is MachineButton or target is TrayItem):
 		target = null
-	# Cada vista tiene sus controles: abajo solo la tapa; al frente, todo
-	# menos la tapa (así no se usa algo que apenas asoma en la orilla).
-	var on_flap := target != null and target == _tray_flap
-	if target != null and (_view == View.TRAY) != on_flap:
+	# Cada vista tiene sus controles: abajo solo la tapa y las bolsas; al
+	# frente, todo lo demás (así no se usa algo que apenas asoma en la orilla).
+	# Las bolsas solo se alcanzan con la tapa abierta.
+	var in_tray := target != null and (target == _tray_flap or target is TrayItem)
+	if target != null and (_view == View.TRAY) != in_tray:
+		target = null
+	if target is TrayItem and not _tray_open:
 		target = null
 	_set_hovered(target)
 
@@ -281,10 +282,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Clic izquierdo: presionar un botón o, con la mejora, agregar la casilla.
+## Clic izquierdo: presionar un botón, guardar una bolsa de la bandeja o,
+## con la mejora, agregar la casilla.
 func _on_primary_click() -> void:
 	if _hovered is MachineButton:
 		_press_button(_hovered as MachineButton)
+	elif _hovered is TrayItem:
+		_take_tray_bag((_hovered as TrayItem).index)
 	elif _hovered is MachineSlot:
 		var slot := _hovered as MachineSlot
 		if slot.snack == null:
@@ -312,7 +316,10 @@ func _press_button(button: MachineButton) -> void:
 			# Al escribir, un aviso viejo de la pantalla chica se va.
 			_code_message = ""
 		&"backspace":
-			_typed = _typed.left(-1)
+			if _typed == "":
+				_undo_last_cart_add()
+			else:
+				_typed = _typed.left(-1)
 			_code_message = ""
 		&"add":
 			_use_typed_code(false)
@@ -365,6 +372,15 @@ func _add_to_cart(slot: MachineSlot) -> void:
 	var result := GameState.add_to_cart(slot.snack.id)
 	if result != GameState.CartResult.OK:
 		_show_message(_cart_result_text(result, slot.snack))
+
+
+## < sin nada tecleado: quita del carrito el último snack agregado.
+func _undo_last_cart_add() -> void:
+	var removed := GameState.remove_last_from_cart()
+	if removed == &"":
+		_show_message(tr("El carrito está vacío"))
+	else:
+		_show_message(tr("Quitado del carrito: %s") % Database.get_snack(removed).display_name)
 
 
 ## Paga el carrito. Lo que no se pudo pagar se queda en la lista.
@@ -422,7 +438,14 @@ func _take_from_tray() -> void:
 		EventBus.notification_requested.emit(tr("Primero abre la bandeja (clic en la tapa)"))
 	elif GameState.get_tray().is_empty():
 		EventBus.notification_requested.emit(tr("La bandeja está vacía"))
-	elif not GameState.take_from_tray():
+	else:
+		_take_tray_bag(0)
+
+
+## Guarda en el inventario la bolsa número `index` de la bandeja (clic en
+## ella, o E para la primera). Si no cabe, un aviso; se queda en la bandeja.
+func _take_tray_bag(index: int) -> void:
+	if not GameState.take_from_tray(index):
 		EventBus.notification_requested.emit(tr("Inventario lleno: el snack se queda en la bandeja"))
 
 
@@ -430,11 +453,8 @@ func _take_from_tray() -> void:
 ## TRAY_VISIBLE_ITEMS), «+N» si hay más, y el total en la tapa.
 func _refresh_tray() -> void:
 	var tray := GameState.get_tray()
-	for i in _tray_meshes.size():
-		var item := _tray_meshes[i]
-		item.visible = i < tray.size()
-		if item.visible:
-			(item.material_override as StandardMaterial3D).albedo_color = MachineSlot.color_for(tray[i])
+	for i in _tray_bags.size():
+		_tray_bags[i].show_snack(tray[i] if i < tray.size() else &"")
 	var extra := tray.size() - TRAY_VISIBLE_ITEMS
 	_tray_overflow_label.text = "+%d" % extra if extra > 0 else ""
 	if tray.is_empty():
@@ -522,5 +542,7 @@ func _describe_hovered() -> String:
 			&"add":
 				return tr("> +: agregar al carrito")
 			&"backspace":
+				if _typed == "":
+					return tr("> <: quitar el último del carrito")
 				return tr("> <: borrar")
 	return ""

@@ -115,9 +115,10 @@ func _on_machine_view_changed(at_tray: bool) -> void:
 		return
 	var controls: String
 	if at_tray:
-		controls = tr("Clic en la tapa: abrir/cerrar · %s · Guardar snack · Ratón arriba: volver") % _interact_key_name
+		controls = tr("Clic en la tapa: abrir/cerrar · Clic en un snack o %s: guardarlo · Ratón arriba: volver") % _interact_key_name
 	else:
-		controls = tr("Teclea la casilla: + agrega · $ paga · Clic der. en un snack: quitar · Ratón abajo: bandeja")
+		# Una sola línea corta: con más, la ayuda tapa la fila E de la máquina.
+		controls = tr("+ agrega · $ paga · < (vacío) quita el último · Clic der.: quitar · Ratón abajo: bandeja")
 	_hint_label.text = "%s · %s\n%s" % [_stand_up_key_name, tr("Alejarse"), controls]
 
 

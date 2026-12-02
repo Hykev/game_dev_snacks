@@ -142,6 +142,9 @@ var _machine_stock: Dictionary[StringName, int] = {}
 # Es una selección, no una compra (aún no se pagó), así que no se guarda:
 # al cargar una partida empieza vacío.
 var _cart: Dictionary[StringName, int] = {}
+# Orden de cada snack agregado al carrito, uno por uno (ej. [lzy, drk, lzy]).
+# Sirve para «quitar el último» con < en el teclado. Siempre cuadra con _cart.
+var _cart_history: Array[StringName] = []
 # Mejoras compradas: id → nivel (0 o ausente = no la tiene). Base mínima
 # hasta que existan UpgradeData, las apps del teléfono y Stats (GDD 8).
 var _upgrade_levels: Dictionary[StringName, int] = {}
@@ -179,6 +182,7 @@ func reset_new_game() -> void:
 	_unlocked_snacks = STARTING_UNLOCKED_SNACKS.duplicate()
 	_machine_stock.clear()
 	_cart.clear()
+	_cart_history.clear()
 	_upgrade_levels.clear()
 	_tray.clear()
 	_rng.randomize()
@@ -358,6 +362,7 @@ func apply_save_data(data: Dictionary) -> void:
 
 	_machine_stock.clear()
 	_cart.clear()
+	_cart_history.clear()
 	_upgrade_levels.clear()
 	var upgrades: Dictionary = data.get("upgrades", {})
 	for upgrade_id: String in upgrades:
@@ -805,13 +810,14 @@ func get_tray() -> Array[StringName]:
 	return _tray.duplicate()
 
 
-## Guarda en el inventario el primer snack de la bandeja (de uno en uno,
-## con E). Devuelve false si la bandeja está vacía o no hay lugar: en ese
-## caso el snack se queda en la bandeja.
-func take_from_tray() -> bool:
-	if _tray.is_empty() or not has_room_for(_tray[0]):
+## Guarda en el inventario el snack número `index` de la bandeja (E toma el
+## primero; un clic, el que se señala). Devuelve false si no existe o no
+## hay lugar: en ese caso el snack se queda en la bandeja.
+func take_from_tray(index: int = 0) -> bool:
+	if index < 0 or index >= _tray.size() or not has_room_for(_tray[index]):
 		return false
-	add_snack(_tray.pop_front())
+	add_snack(_tray[index])
+	_tray.remove_at(index)
 	EventBus.tray_changed.emit()
 	return true
 
@@ -877,6 +883,7 @@ func add_to_cart(snack_id: StringName) -> CartResult:
 	if get_cart_count() >= CART_LIMIT:
 		return CartResult.CART_FULL
 	_cart[snack_id] = _cart.get(snack_id, 0) + 1
+	_cart_history.append(snack_id)
 	EventBus.cart_changed.emit()
 	return CartResult.OK
 
@@ -888,8 +895,20 @@ func remove_from_cart(snack_id: StringName) -> bool:
 	_cart[snack_id] -= 1
 	if _cart[snack_id] <= 0:
 		_cart.erase(snack_id)
+	# Se borra la última vez que se agregó ese snack del historial.
+	_cart_history.remove_at(_cart_history.rfind(snack_id))
 	EventBus.cart_changed.emit()
 	return true
+
+
+## Quita el último snack que se agregó al carrito (< con la pantalla chica
+## vacía: un «deshacer»). Devuelve su id, o &"" si el carrito estaba vacío.
+func remove_last_from_cart() -> StringName:
+	if _cart_history.is_empty():
+		return &""
+	var snack_id: StringName = _cart_history.back()
+	remove_from_cart(snack_id)
+	return snack_id
 
 
 ## Paga el carrito snack por snack, en el orden en que se agregó; lo pagado
@@ -901,18 +920,22 @@ func checkout_cart() -> Dictionary:
 	var bought := 0
 	var spent := 0
 	var failure := BuyResult.OK
-	for snack_id: StringName in _cart.keys():
-		while _cart.get(snack_id, 0) > 0:
-			var result := buy_snack(snack_id)
-			if result != BuyResult.OK:
-				if failure == BuyResult.OK:
-					failure = result
-				break
-			bought += 1
-			spent += Database.get_snack(snack_id).price
-			_cart[snack_id] -= 1
-		if _cart.get(snack_id, 0) <= 0:
+	# Se recorre el historial (copia, porque se va vaciando) para que caigan a
+	# la bandeja en el mismo orden en que se agregaron. Si uno falla, se
+	# sigue con los demás: quizá un snack más barato sí alcanza.
+	for snack_id: StringName in _cart_history.duplicate():
+		var result := buy_snack(snack_id)
+		if result != BuyResult.OK:
+			if failure == BuyResult.OK:
+				failure = result
+			continue
+		bought += 1
+		spent += Database.get_snack(snack_id).price
+		_cart[snack_id] -= 1
+		if _cart[snack_id] <= 0:
 			_cart.erase(snack_id)
+		# Lo pagado sale del historial (la primera vez que aparece).
+		_cart_history.erase(snack_id)
 	EventBus.cart_changed.emit()
 	return {"bought": bought, "spent": spent, "failure": failure}
 
