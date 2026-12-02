@@ -13,6 +13,7 @@ size = Vector3(0.22, 0.06, 0.3)
 size = Vector3(0.22, 0.06, 0.3)
 
 [node name="SnackBody" type="RigidBody3D"]
+collision_mask = 9
 mass = 0.15
 script = ExtResource("1_snack_body")
 

@@ -20,10 +20,9 @@ const DAILY_STOCK := 5
 # activarán con la mejora «Licencia de Sabor».
 const STARTING_UNLOCKED_SNACKS: Array[StringName] = [&"lzy", &"drk"]
 # Tazos que caben en la bandeja de tazos de la mesa (GDD 5.3): bastantes
-# para apilarse, pocos para que no parezca que se desborda y para cuidar el
-# rendimiento (cada uno es un cuerpo físico). Con la bandeja llena no se
-# abren más snacks. TEMPORAL: lo subirá «Zona de Tazos Ampliada».
-const MAX_TABLE_TAZOS := 50
+# para apilarse, pocos para que no parezca que se desborda. Con la bandeja
+# llena no se abren más snacks. TEMPORAL: lo subirá «Zona de Tazos Ampliada».
+const MAX_TABLE_TAZOS := 30
 # Llenura máxima (GDD 5.4). La subirá la mejora «Estómago Elástico».
 const MAX_FULLNESS := 100.0
 # Al llegar al tope quedas «lleno» (no comes, caminas lento) hasta bajar de

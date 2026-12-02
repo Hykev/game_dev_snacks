@@ -106,14 +106,12 @@ debug_menu={
 
 3d_physics/layer_3="machine_controls"
 3d_physics/layer_4="tazos"
-3d_physics/layer_5="tazo_walls"
 
 [physics]
 
 3d/physics_engine="Jolt Physics"
-jolt_physics_3d/simulation/penetration_slop=0.002
 jolt_physics_3d/simulation/position_steps=6
-jolt_physics_3d/simulation/sleep_velocity_threshold=0.08
+jolt_physics_3d/simulation/penetration_slop=0.002
 
 [rendering]
 

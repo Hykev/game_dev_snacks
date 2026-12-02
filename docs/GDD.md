@@ -207,8 +207,8 @@ Diez sistemas cubren todo el juego. Cada uno se describe con lo mínimo para pro
 Al sentarse, la cámara pasa a una vista fija sobre la mesa y el ratón se libera.
 
 - **Dos zonas en la mesa,** marcadas como dos recuadros que brillan al pasar el ratón:
-  - **Derecha, zona de comer:** donde se colocan, abren y comen los snacks.
-  - **Izquierda, bandeja de tazos:** una bandeja poco profunda donde cada tazo que sale cae con física y se apila al azar sobre los demás. Los snacks que caen o se lanzan encima los empujan (es satisfactorio moverlos), pero los tazos nunca se salen: paredes invisibles solo para ellos. Pendiente: antes de caer, el tazo vuela hacia la cámara (la revelación) y gira.
+  - **Derecha, zona de comer (75 % del ancho de la mesa):** donde se colocan, abren y comen los snacks; ahí pasa casi todo el juego en la mesa.
+  - **Izquierda, bandeja de tazos (25 %):** una bandeja poco profunda donde cada tazo que sale aparece como si alguien lo pusiera: baja a un lugar al azar (preferentemente bajo) y se apila sobre los demás, un poco inclinado. Los tazos no tienen física: para los snacks son una superficie sólida (pueden caer encima, pero no los mueven). Si hay un snack dentro de la bandeja, los tazos buscan lugares libres; si está tapada, quedan encima del snack y, al moverlo o comerlo, caen a la bandeja. Pendiente: antes de colocarse, el tazo vuela hacia la cámara (la revelación) y gira.
 - **Colocar:** 1–8 pone el snack en la zona de comer (cae con físicas).
 - **Agarrar y mover:** clic izquierdo sostenido; el snack sigue al ratón en el aire con físicas suaves. Soltarlo lo deja caer. Puedes soltar el snack en cualquier momento para revisar tus tazos.
   - *Pendiente (junto con Agitar):* la bolsa se sujeta de la parte de arriba y cuelga con física mientras se sostiene (se balancea como péndulo), en vez de moverse rígida desde su centro.
@@ -217,7 +217,7 @@ Al sentarse, la cámara pasa a una vista fija sobre la mesa y el ratón se liber
 - **Comer:** Espacio = un bocado del snack abierto que **sostienes** con clic izquierdo (señalarlo no basta). Cada snack tiene N bocados; el premio está en un bocado al azar. Mantener Espacio come en cadena después de comprar la mejora «Masticación Continua».
 - **Agitar:** sacudir el snack abierto con el ratón (movimiento rápido) tiene probabilidad de que el premio salga antes. Es la única mecánica de habilidad y premia jugar activo.
 - **Revisar tazos:** clic en la bandeja de tazos abre un **carrusel infinito** tipo baraja: un tazo al centro y los demás a los lados, cada vez más oscuros; la rueda del ratón los rota. Desde el carrusel se ve su carta (nombre, serie, rareza, valor, «ya lo tienes») con los botones Coleccionar / Vender / Reciclar. (Hoy, mientras llega el carrusel, clic en un tazo abre su carta directo.)
-- **Capacidad:** 2 snacks abiertos a la vez y 50 tazos en la bandeja (mejorables). Con la bandeja llena no se puede abrir otro snack (cuentan también los ya abiertos, que darán su tazo) hasta coleccionar, empacar o reciclar alguno.
+- **Capacidad:** 2 snacks abiertos a la vez y 30 tazos en la bandeja (mejorables). Con la bandeja llena no se puede abrir otro snack (cuentan también los ya abiertos, que darán su tazo) hasta coleccionar, empacar o reciclar alguno.
 
 ### 5.4 Llenura y baño
 
@@ -865,7 +865,7 @@ Versión: la estable más reciente de Godot 4 al empezar, con GDScript. Solo se 
 - `Apartment.tscn`: el apartamento de Blender + las zonas interactuables. Los grupos de basura y decoración por capítulo son nodos que se muestran u ocultan.
 - `Player.tscn`: `CharacterBody3D` + cámara + `RayCast3D` para interactuar. Tiene un **modo** activo: CAMINAR, MESA, TELÉFONO, MÁQUINA, BAÑO, DIÁLOGO, DORMIR. Solo el modo activo procesa entrada; cambiar de modo cambia cámara y captura del ratón en un solo lugar.
 - `Interactable` (componente): un `Area3D` reutilizable con texto de ayuda y señal `interacted`. Máquina, cama, baño, TV y puerta son lo mismo con distinto script de respuesta.
-- `EatingStation.tscn`: cámara fija, dos `Area3D` (zona de comer y zona de tazos) que se iluminan al pasar el ratón, `GrabController` (rayo del cursor a un plano sobre la mesa; el objeto agarrado sigue el punto con velocidad, no se teletransporta, así la física sigue estable), `SnackBody` (`RigidBody3D`), `TazoBody` (`RigidBody3D` ligero; su colisión es más gruesa que el disco visible para que el margen de Jolt no lo haga verse atravesado) y `TazoTray` (bandeja con paredes invisibles en la capa `tazo_walls` y un `Area3D` que regresa a los tazos que se salgan).
+- `EatingStation.tscn`: cámara fija, dos `Area3D` (zona de comer y zona de tazos) que se iluminan al pasar el ratón, `GrabController` (rayo del cursor a un plano sobre la mesa; el objeto agarrado sigue el punto con velocidad, no se teletransporta, así la física sigue estable), `SnackBody` (`RigidBody3D`), `TazoTray` (bandeja: coloca los tazos, sin física) con `TazoBody` (`StaticBody3D`, disco de 9 cm) y `TazoPile` (cálculo puro de alturas del montón).
 - `Phone.tscn`: pantalla de inicio + cada app como escena que hereda de `PhoneApp`.
 
 ### Rendimiento (presupuestos)

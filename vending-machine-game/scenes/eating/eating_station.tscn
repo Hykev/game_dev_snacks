@@ -4,9 +4,13 @@
 [ext_resource type="Script" path="res://scenes/world/interactables/interactable.gd" id="2_interactable"]
 [ext_resource type="Script" path="res://scenes/eating/grab_controller.gd" id="3_grab"]
 [ext_resource type="Script" path="res://scenes/eating/table_zone.gd" id="4_zone"]
+[ext_resource type="Script" path="res://scenes/eating/tazo_tray.gd" id="5_tazo_tray"]
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_zone"]
-size = Vector2(0.7, 0.8)
+[sub_resource type="PlaneMesh" id="PlaneMesh_eat_zone"]
+size = Vector2(1.12, 0.8)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_tazo_zone"]
+size = Vector2(0.36, 0.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_surface"]
 size = Vector3(1.6, 0.7, 0.9)
@@ -31,26 +35,18 @@ albedo_color = Color(0.36, 0.25, 0.17, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_tray_rim_x"]
 material = SubResource("Mat_tazo_tray")
-size = Vector3(0.65, 0.03, 0.015)
+size = Vector3(0.33, 0.03, 0.015)
 
 [sub_resource type="BoxMesh" id="BoxMesh_tray_rim_z"]
 material = SubResource("Mat_tazo_tray")
 size = Vector3(0.015, 0.03, 0.72)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_tray_rim_x"]
-size = Vector3(0.65, 0.03, 0.015)
+size = Vector3(0.33, 0.03, 0.015)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_tray_rim_z"]
 size = Vector3(0.015, 0.03, 0.72)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_tray_wall_x"]
-size = Vector3(0.82, 0.6, 0.05)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_tray_wall_z"]
-size = Vector3(0.05, 0.6, 0.82)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_tray_inside"]
-size = Vector3(0.62, 0.6, 0.72)
 
 [node name="EatingStation" type="Node3D"]
 script = ExtResource("1_station")
@@ -84,7 +80,7 @@ shape = SubResource("BoxShape3D_interact")
 
 [node name="ViewCamera" type="Camera3D" parent="."]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 0.6428, 0.766, 0, -0.766, 0.6428, 0, 1.45, 0.6)
+transform = Transform3D(1, 0, 0, 0, 0.6428, 0.766, 0, -0.766, 0.6428, 0, 1.55, 0.65)
 fov = 60.0
 
 [node name="GrabController" type="Node3D" parent="." node_paths=PackedStringArray("camera")]
@@ -95,16 +91,16 @@ camera = NodePath("../ViewCamera")
 
 [node name="EatZone" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.752, 0)
-mesh = SubResource("PlaneMesh_zone")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.752, 0)
+mesh = SubResource("PlaneMesh_eat_zone")
 script = ExtResource("4_zone")
 base_color = Color(0.3, 1, 0.4, 0.12)
 highlight_color = Color(0.3, 1, 0.4, 0.35)
 
 [node name="TazoZone" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.752, 0)
-mesh = SubResource("PlaneMesh_zone")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.752, 0)
+mesh = SubResource("PlaneMesh_tazo_zone")
 script = ExtResource("4_zone")
 kind = 1
 base_color = Color(0.3, 0.6, 1, 0.12)
@@ -113,9 +109,11 @@ highlight_color = Color(0.3, 0.6, 1, 0.35)
 [node name="Snacks" type="Node3D" parent="."]
 unique_name_in_owner = true
 
-[node name="TazoTray" type="Node3D" parent="."]
+[node name="TazoTray" type="Node3D" parent="." node_paths=PackedStringArray("snacks_root")]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.75, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.75, 0)
+script = ExtResource("5_tazo_tray")
+snacks_root = NodePath("../Snacks")
 
 [node name="RimFront" type="MeshInstance3D" parent="TazoTray"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0.3675)
@@ -126,11 +124,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, -0.3675)
 mesh = SubResource("BoxMesh_tray_rim_x")
 
 [node name="RimLeft" type="MeshInstance3D" parent="TazoTray"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3175, 0.015, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1575, 0.015, 0)
 mesh = SubResource("BoxMesh_tray_rim_z")
 
 [node name="RimRight" type="MeshInstance3D" parent="TazoTray"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3175, 0.015, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1575, 0.015, 0)
 mesh = SubResource("BoxMesh_tray_rim_z")
 
 [node name="Rim" type="StaticBody3D" parent="TazoTray"]
@@ -144,45 +142,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, -0.3675)
 shape = SubResource("BoxShape3D_tray_rim_x")
 
 [node name="RimLeft" type="CollisionShape3D" parent="TazoTray/Rim"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3175, 0.015, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1575, 0.015, 0)
 shape = SubResource("BoxShape3D_tray_rim_z")
 
 [node name="RimRight" type="CollisionShape3D" parent="TazoTray/Rim"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3175, 0.015, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1575, 0.015, 0)
 shape = SubResource("BoxShape3D_tray_rim_z")
 
-[node name="Walls" type="StaticBody3D" parent="TazoTray"]
-collision_layer = 16
-collision_mask = 0
-
-[node name="WallFront" type="CollisionShape3D" parent="TazoTray/Walls"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.385)
-shape = SubResource("BoxShape3D_tray_wall_x")
-
-[node name="WallBack" type="CollisionShape3D" parent="TazoTray/Walls"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -0.385)
-shape = SubResource("BoxShape3D_tray_wall_x")
-
-[node name="WallLeft" type="CollisionShape3D" parent="TazoTray/Walls"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.335, 0.3, 0)
-shape = SubResource("BoxShape3D_tray_wall_z")
-
-[node name="WallRight" type="CollisionShape3D" parent="TazoTray/Walls"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.335, 0.3, 0)
-shape = SubResource("BoxShape3D_tray_wall_z")
-
-[node name="Inside" type="Area3D" parent="TazoTray"]
-unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
-collision_layer = 0
-collision_mask = 8
-monitorable = false
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="TazoTray/Inside"]
-shape = SubResource("BoxShape3D_tray_inside")
-
-[node name="Tazos" type="Node3D" parent="."]
-unique_name_in_owner = true
+[node name="Tazos" type="Node3D" parent="TazoTray"]
 
 [node name="BoxSpot" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.15, 0, 0.15)

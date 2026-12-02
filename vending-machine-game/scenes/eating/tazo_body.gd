@@ -1,39 +1,40 @@
 class_name TazoBody
-extends RigidBody3D
-## Un tazo físico en la bandeja de tazos de la mesa (prototipo gris: un
-## disco del color de su rareza).
+extends StaticBody3D
+## Un tazo en la bandeja de tazos de la mesa (prototipo gris: un disco del
+## color de su rareza).
 ##
-## Cae con física real y se puede empujar con los snacks (es satisfactorio
-## moverlos), pero no se sale de la bandeja: unas paredes invisibles en la
-## capa «tazo_walls» solo lo detienen a él.
+## No usa física propia: es una superficie sólida. Los snacks pueden caer y
+## quedarse encima, pero nunca lo mueven. Dónde va lo decide TazoTray
+## (colocado «a mano», apilado con TazoPile); este nodo solo guarda su
+## lugar y se mueve hasta él con una animación corta.
 ##
-## Su colisión (1.8 cm) es más gruesa que el disco que se ve (1 cm): Jolt
-## deja que los cuerpos se encimen unos milímetros, y en un disco tan
-## delgado eso se notaba (se hundían en la mesa y entre ellos). Con el margen,
-## lo encimado queda dentro de la colisión y el disco visible no se atraviesa.
-##
-## Equilibrio entre «se mueve» y «no tiembla» (medido con un snack que cae
-## sobre 50 tazos): pesa lo mismo que un snack (150 g) y tiene freno lineal
-## y angular (2 y 3), así un golpe lo mueve unos cm pero no sale disparado.
-## Además, en project.godot los cuerpos se duermen si se mueven a menos de
-## 8 cm/s (sleep_velocity_threshold): sin eso, un snack apoyado encima del
-## montón lo hacía temblar sin parar.
-##
-## No guarda estado del juego: qué tazos hay lo decide GameState; la mesa
-## crea o borra estos cuerpos para que coincidan. Tampoco se agarra: el
-## clic sobre él lo maneja la mesa (por ahora abre su carta).
+## No guarda estado del juego: qué tazos hay lo decide GameState.
 
-## Id del tazo que representa (lo usa la mesa para emparejarlo con GameState).
+## Id del tazo que representa (lo usa la bandeja para emparejarlo con GameState).
 var tazo_id: StringName = &""
+## Lugar (x, z) sobre el fondo de la bandeja. No cambia: si lo de abajo se
+## va, el tazo solo baja.
+var spot := Vector2.ZERO
+## Inclinación en radianes (pequeña, para que el montón no se vea perfecto).
+var tilt := 0.0
+## Si quedó encima de un snack (la bandeja estaba tapada): el snack, dónde
+## estaba y a qué altura quedó su cara de arriba. Si el snack se mueve, el
+## tazo cae a la bandeja.
+var support_snack: SnackBody = null
+var support_snack_position := Vector3.ZERO
+var support_height := 0.0
+## Altura actual de su cara de abajo (la calcula la bandeja).
+var base := 0.0
 
 @onready var _mesh: MeshInstance3D = $MeshInstance3D
 @onready var _label: Label3D = $Label3D
 
 # Material propio para pintar cada tazo de su color de rareza.
 var _material := StandardMaterial3D.new()
-# El tazo que muestra. Se guarda porque la mesa puede llamar show_tazo antes
-# de que el cuerpo entre al árbol (espera su turno para caer).
+# El tazo que muestra. Se guarda porque la bandeja puede llamar show_tazo
+# antes de que el cuerpo entre al árbol (espera su turno para colocarse).
 var _tazo: TazoData
+var _move_tween: Tween
 
 
 func _ready() -> void:
@@ -51,6 +52,19 @@ func show_tazo(tazo: TazoData) -> void:
 	tazo_id = tazo.id
 	if is_node_ready():
 		_apply_tazo()
+
+
+## Lleva el centro del disco a la altura `center_y` (coordenadas de la
+## bandeja) en `seconds` (0 = de golpe). Al colocarlo se ve como si alguien
+## lo bajara; al quitarle lo de abajo, como si cayera.
+func move_to_height(center_y: float, seconds: float) -> void:
+	if _move_tween != null:
+		_move_tween.kill()
+	if seconds <= 0.0:
+		position.y = center_y
+		return
+	_move_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_move_tween.tween_property(self, "position:y", center_y, seconds)
 
 
 ## Contorno y código mientras el cursor lo señala.
