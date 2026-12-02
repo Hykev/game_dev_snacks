@@ -5,8 +5,12 @@ extends RigidBody3D
 ##
 ## Cae con física real y se puede empujar con los snacks (es satisfactorio
 ## moverlos), pero no se sale de la bandeja: unas paredes invisibles en la
-## capa «tazo_walls» solo lo detienen a él, y su gravedad es más fuerte que
-## la de los snacks para que no salte.
+## capa «tazo_walls» solo lo detienen a él.
+##
+## Su colisión (1.8 cm) es más gruesa que el disco que se ve (1 cm): Jolt
+## deja que los cuerpos se encimen unos milímetros, y en un disco tan
+## delgado eso se notaba (se hundían en la mesa y entre ellos). Con el margen,
+## lo encimado queda dentro de la colisión y el disco visible no se atraviesa.
 ##
 ## No guarda estado del juego: qué tazos hay lo decide GameState; la mesa
 ## crea o borra estos cuerpos para que coincidan. Tampoco se agarra: el
@@ -20,6 +24,9 @@ var tazo_id: StringName = &""
 
 # Material propio para pintar cada tazo de su color de rareza.
 var _material := StandardMaterial3D.new()
+# El tazo que muestra. Se guarda porque la mesa puede llamar show_tazo antes
+# de que el cuerpo entre al árbol (espera su turno para caer).
+var _tazo: TazoData
 
 
 func _ready() -> void:
@@ -27,16 +34,24 @@ func _ready() -> void:
 	# El código solo se ve al señalarlo: con decenas de tazos, tantas
 	# etiquetas encima taparían todo.
 	_label.hide()
+	if _tazo != null:
+		_apply_tazo()
 
 
-## Pinta el disco según `tazo`. Se llama al crearlo, antes de soltarlo.
+## Pinta el disco según `tazo`. Se puede llamar antes de agregarlo al árbol.
 func show_tazo(tazo: TazoData) -> void:
+	_tazo = tazo
 	tazo_id = tazo.id
-	_material.albedo_color = TazoData.get_rarity_color(tazo.rarity)
-	_label.text = tazo.code
+	if is_node_ready():
+		_apply_tazo()
 
 
 ## Contorno y código mientras el cursor lo señala.
 func set_hovered(hovered: bool) -> void:
 	Outline.set_enabled(_mesh, hovered)
 	_label.visible = hovered
+
+
+func _apply_tazo() -> void:
+	_material.albedo_color = TazoData.get_rarity_color(_tazo.rarity)
+	_label.text = _tazo.code

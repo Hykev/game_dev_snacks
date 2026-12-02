@@ -31,11 +31,12 @@ const TAZO_PICK_RAY_LENGTH := 3.0
 # las paredes de TazoTray en la escena. Los tazos caen dentro, lejos del borde.
 const TAZO_TRAY_HALF_SIZE := Vector2(0.31, 0.36)
 const TAZO_RADIUS := 0.06
-# Altura desde la que cae un tazo nuevo. Si caen varios en el mismo frame
-# (al cargar la partida, F1), cada uno sale un poco más arriba para que no
-# nazcan encimados.
+# Altura desde la que cae cada tazo.
 const TAZO_DROP_HEIGHT := 0.3
-const TAZO_DROP_STEP := 0.03
+# Si caen muchos a la vez (al cargar la partida, F1), se sueltan de uno en
+# uno cada tantos frames de física: si caían todos juntos desde alturas
+# distintas, chocaban de canto en el aire y algunos quedaban atravesados.
+const TAZO_DROP_INTERVAL_FRAMES := 3
 # Snacks ABIERTOS a la vez sobre la mesa (GDD 5.3). Los que se cayeron al
 # piso o están en el inventario no cuentan. Lo subirá «Mesa Extensible».
 # No hay límite de snacks colocados: tirarlos de la mesa es parte del chiste.
@@ -69,9 +70,9 @@ var _hovered_snack: SnackBody = null
 var _tazo_bodies: Array[TazoBody] = []
 # Tazo bajo el cursor (null si ninguno).
 var _hovered_tazo: TazoBody = null
-# Cuántos tazos se soltaron en el frame de física actual (para escalonarlos).
-var _drop_frame := -1
-var _drops_in_frame := 0
+# Tazos ya creados que esperan su turno para caer (todavía fuera del árbol).
+var _drop_queue: Array[TazoBody] = []
+var _is_dropping := false
 # Mientras la carta de un tazo está abierta, la mesa no acepta entrada
 # (para no agarrar ni comer "a través" de la carta).
 var _is_card_open := false
@@ -109,8 +110,7 @@ func _sync_tazo_bodies() -> void:
 		if i < entries.size() and _tazo_bodies[i].tazo_id == entries[i]["tazo_id"]:
 			i += 1
 		else:
-			_tazo_bodies[i].queue_free()
-			_tazo_bodies.remove_at(i)
+			_remove_tazo_body(i)
 	# Lo que falta son tazos nuevos: caen en la bandeja.
 	for j in range(_tazo_bodies.size(), entries.size()):
 		_drop_tazo(Database.get_tazo(entries[j]["tazo_id"]))
@@ -118,29 +118,49 @@ func _sync_tazo_bodies() -> void:
 	_set_hovered_tazo(null)
 
 
-## Crea un tazo físico y lo suelta en la bandeja.
+## Borra el cuerpo `index` (su tazo ya no está en la mesa). Si aún
+## esperaba su turno para caer, nunca entró al árbol: se libera directo.
+func _remove_tazo_body(index: int) -> void:
+	var body := _tazo_bodies[index]
+	_tazo_bodies.remove_at(index)
+	_drop_queue.erase(body)
+	if body.is_inside_tree():
+		body.queue_free()
+	else:
+		body.free()
+
+
+## Crea un tazo físico y lo pone en la fila para caer. Ya cuenta en
+## _tazo_bodies (el orden debe coincidir con GameState) aunque no haya caído.
 func _drop_tazo(tazo: TazoData) -> void:
 	var body := TAZO_BODY_SCENE.instantiate() as TazoBody
-	_tazos_root.add_child(body)
 	body.show_tazo(tazo)
-	_place_tazo_above_tray(body)
 	_tazo_bodies.append(body)
+	_drop_queue.append(body)
+	if not _is_dropping:
+		_release_drop_queue()
+
+
+## Suelta los tazos de la fila de uno en uno, cada TAZO_DROP_INTERVAL_FRAMES
+## frames de física. Es una corrutina: `await` espera sin bloquear el juego.
+func _release_drop_queue() -> void:
+	_is_dropping = true
+	while not _drop_queue.is_empty():
+		var body: TazoBody = _drop_queue.pop_front()
+		_tazos_root.add_child(body)
+		_place_tazo_above_tray(body)
+		for frame in TAZO_DROP_INTERVAL_FRAMES:
+			await get_tree().physics_frame
+	_is_dropping = false
 
 
 ## Pone el tazo sobre un punto al azar de la bandeja, un poco inclinado
-## para que caiga girando y se apile de forma natural. Si ya se soltaron
-## otros en este frame de física, sale más arriba para no nacer encimado.
+## para que caiga girando y se apile de forma natural.
 func _place_tazo_above_tray(body: TazoBody) -> void:
-	var frame := Engine.get_physics_frames()
-	if frame != _drop_frame:
-		_drop_frame = frame
-		_drops_in_frame = 0
-	var height := TAZO_DROP_HEIGHT + _drops_in_frame * TAZO_DROP_STEP
-	_drops_in_frame += 1
 	var margin := TAZO_RADIUS + 0.01
 	var local := Vector3(
 		randf_range(-TAZO_TRAY_HALF_SIZE.x + margin, TAZO_TRAY_HALF_SIZE.x - margin),
-		height,
+		TAZO_DROP_HEIGHT,
 		randf_range(-TAZO_TRAY_HALF_SIZE.y + margin, TAZO_TRAY_HALF_SIZE.y - margin))
 	body.global_position = _tazo_tray.to_global(local)
 	body.rotation = Vector3(randf_range(-0.4, 0.4), randf() * TAU, randf_range(-0.4, 0.4))
@@ -155,7 +175,7 @@ func _place_tazo_above_tray(body: TazoBody) -> void:
 func _on_tazo_left_tray(body: Node3D) -> void:
 	var tazo := body as TazoBody
 	# Al borrar un tazo (coleccionado, reciclado) también «sale»: se ignora.
-	if tazo == null or tazo.is_queued_for_deletion():
+	if tazo == null or tazo.is_queued_for_deletion() or not tazo.is_inside_tree():
 		return
 	_place_tazo_above_tray.call_deferred(tazo)
 

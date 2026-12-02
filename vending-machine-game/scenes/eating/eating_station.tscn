@@ -37,6 +37,12 @@ size = Vector3(0.65, 0.03, 0.015)
 material = SubResource("Mat_tazo_tray")
 size = Vector3(0.015, 0.03, 0.72)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_tray_rim_x"]
+size = Vector3(0.65, 0.03, 0.015)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tray_rim_z"]
+size = Vector3(0.015, 0.03, 0.72)
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_tray_wall_x"]
 size = Vector3(0.82, 0.6, 0.05)
 
@@ -126,6 +132,24 @@ mesh = SubResource("BoxMesh_tray_rim_z")
 [node name="RimRight" type="MeshInstance3D" parent="TazoTray"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3175, 0.015, 0)
 mesh = SubResource("BoxMesh_tray_rim_z")
+
+[node name="Rim" type="StaticBody3D" parent="TazoTray"]
+
+[node name="RimFront" type="CollisionShape3D" parent="TazoTray/Rim"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0.3675)
+shape = SubResource("BoxShape3D_tray_rim_x")
+
+[node name="RimBack" type="CollisionShape3D" parent="TazoTray/Rim"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, -0.3675)
+shape = SubResource("BoxShape3D_tray_rim_x")
+
+[node name="RimLeft" type="CollisionShape3D" parent="TazoTray/Rim"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3175, 0.015, 0)
+shape = SubResource("BoxShape3D_tray_rim_z")
+
+[node name="RimRight" type="CollisionShape3D" parent="TazoTray/Rim"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3175, 0.015, 0)
+shape = SubResource("BoxShape3D_tray_rim_z")
 
 [node name="Walls" type="StaticBody3D" parent="TazoTray"]
 collision_layer = 16

@@ -14,7 +14,7 @@ radial_segments = 16
 rings = 1
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_tazo"]
-height = 0.01
+height = 0.018
 radius = 0.06
 
 [node name="TazoBody" type="RigidBody3D"]
@@ -22,7 +22,7 @@ collision_layer = 8
 collision_mask = 25
 mass = 0.02
 physics_material_override = SubResource("PhysicsMaterial_tazo")
-gravity_scale = 3.0
+gravity_scale = 1.0
 continuous_cd = true
 angular_damp = 1.0
 script = ExtResource("1_tazo_body")

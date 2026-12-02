@@ -111,6 +111,8 @@ debug_menu={
 [physics]
 
 3d/physics_engine="Jolt Physics"
+jolt_physics_3d/simulation/penetration_slop=0.002
+jolt_physics_3d/simulation/position_steps=6
 
 [rendering]
 
