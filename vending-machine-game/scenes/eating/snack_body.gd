@@ -15,6 +15,9 @@ const CLOSED_COLOR := Color(0.6, 0.6, 0.6)
 const OPEN_COLOR := Color(0.95, 0.85, 0.55)
 const LABEL_COLOR := Color(1, 1, 1)
 const LABEL_HOVER_COLOR := Color(1, 0.9, 0.2)
+# Metros que el contorno se acerca a la cámara (ver outline.gdshader). Más
+# que un tazo (1 cm), menos que el grosor de la bolsa (6 cm).
+const OUTLINE_DEPTH_OFFSET := 0.02
 
 ## Ficha del snack. Quien lo crea la asigna ANTES de agregarlo al árbol.
 var snack: SnackData
@@ -58,10 +61,11 @@ func take_bite() -> bool:
 
 
 ## Resaltado mientras el cursor lo señala: contorno (el mismo de la
-## máquina) y nombre en amarillo.
+## máquina) y nombre en amarillo. El contorno se acerca a la cámara para
+## que no se vea metido en los tazos o snacks sobre los que descansa.
 func set_hovered(hovered: bool) -> void:
 	_label.modulate = LABEL_HOVER_COLOR if hovered else LABEL_COLOR
-	Outline.set_enabled(_mesh, hovered)
+	Outline.set_enabled(_mesh, hovered, OUTLINE_DEPTH_OFFSET)
 
 
 ## La mesa avisa si el snack está sobre ella. Fuera de la mesa se puede

@@ -11,10 +11,12 @@ extends Node3D
 ## Snacks dentro de la bandeja: los tazos nuevos buscan lugares libres. Si
 ## la bandeja está tapada, el tazo queda encima del snack y, cuando ese
 ## snack se mueve o se come, cae a la bandeja (y lo que tenía encima, con él).
+## Los tazos sobre un snack no son sólidos (TazoBody.on_snack): al agarrar
+## el snack no lo empujan, lo atraviesan al caer.
 
 const TAZO_BODY_SCENE := preload("res://scenes/eating/tazo_body.tscn")
 # Radio del disco (debe coincidir con tazo_body.tscn).
-const TAZO_RADIUS := 0.045
+const TAZO_RADIUS := 0.03825
 # Lugares al azar que se prueban por tazo; gana el más bajo. Con pocos
 # intentos el montón queda desordenado; con muchos, demasiado parejo.
 const SPOT_ATTEMPTS := 6
@@ -140,7 +142,7 @@ func _place(body: TazoBody) -> void:
 	body.rotation = Vector3(tilt_x, randf() * TAU, tilt_z)
 	body.tilt = Vector2(tilt_x, tilt_z).length()
 	_choose_spot(body)
-	body.base = _base_for(body)
+	body.base = _rest(body, _placed_before(body))
 	var center := TazoPile.center_for(body.base, TAZO_RADIUS, body.tilt)
 	body.position = Vector3(body.spot.x, center + PLACE_LIFT, body.spot.y)
 	body.move_to_height(center, PLACE_SECONDS)
@@ -169,7 +171,7 @@ func _choose_spot(body: TazoBody) -> void:
 			covered_spot = spot
 			continue
 		body.spot = spot
-		var height := _base_for(body)
+		var height := _rest(body, _placed_before(body))
 		if height < best_height:
 			best_height = height
 			best_spot = spot
@@ -182,38 +184,49 @@ func _choose_spot(body: TazoBody) -> void:
 	body.support_height = _snack_top(covering_snack, covered_spot)
 
 
-## Altura de la cara de abajo de `body` en su lugar actual, según los tazos
-## colocados antes que él (los de antes en la lista) y su apoyo (fondo o
-## snack).
-func _base_for(body: TazoBody) -> float:
-	var spots: Array[Vector2] = []
-	var tops: Array[float] = []
+## Tazos ya colocados antes que `body` (los de antes en la lista).
+func _placed_before(body: TazoBody) -> Array[TazoBody]:
+	var placed: Array[TazoBody] = []
 	for other in _bodies:
 		if other == body:
 			break
 		if other.is_inside_tree():
-			spots.append(other.spot)
-			tops.append(TazoPile.top_for(other.base, TAZO_RADIUS, other.tilt))
+			placed.append(other)
+	return placed
+
+
+## Dónde descansa `body` en su lugar actual, sobre los tazos `below`
+## (colocados antes que él) y su apoyo (fondo o snack): devuelve la altura
+## de su cara de abajo y anota si queda, aunque sea sobre otros tazos,
+## encima de un snack.
+func _rest(body: TazoBody, below: Array[TazoBody]) -> float:
+	var spots: Array[Vector2] = []
+	var tops: Array[float] = []
+	for other in below:
+		spots.append(other.spot)
+		tops.append(TazoPile.top_for(other.base, TAZO_RADIUS, other.tilt))
 	var floor_height := body.support_height if body.support_snack != null else 0.0
-	return TazoPile.base_for(body.spot, TAZO_RADIUS, floor_height, spots, tops)
+	var support := TazoPile.support_index(body.spot, TAZO_RADIUS, floor_height, spots, tops)
+	if support < 0:
+		body.on_snack = body.support_snack != null
+		return floor_height
+	body.on_snack = below[support].on_snack
+	return tops[support]
 
 
 ## Recalcula la altura de todos los tazos en orden (cada uno sobre los de
 ## antes) y baja con animación los que quedaron flotando: al quitar un tazo
 ## de en medio o al moverse el snack que sostenía alguno.
 func _relayout() -> void:
-	var spots: Array[Vector2] = []
-	var tops: Array[float] = []
+	var placed: Array[TazoBody] = []
 	for body in _bodies:
 		if not body.is_inside_tree():
 			continue
-		var floor_height := body.support_height if body.support_snack != null else 0.0
-		var new_base := TazoPile.base_for(body.spot, TAZO_RADIUS, floor_height, spots, tops)
+		var new_base := _rest(body, placed)
 		if absf(new_base - body.base) > 0.0005:
 			body.base = new_base
 			body.move_to_height(TazoPile.center_for(new_base, TAZO_RADIUS, body.tilt), SETTLE_SECONDS)
-		spots.append(body.spot)
-		tops.append(TazoPile.top_for(body.base, TAZO_RADIUS, body.tilt))
+		placed.append(body)
 	_wake_snacks()
 
 

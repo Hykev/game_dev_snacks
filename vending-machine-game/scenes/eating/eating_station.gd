@@ -21,9 +21,10 @@ extends Node3D
 # Escena del snack físico. preload la carga al compilar el script, no a
 # mitad del juego (principio 8).
 const SNACK_BODY_SCENE := preload("res://scenes/eating/snack_body.tscn")
-# Capa de física «tazos» (capa 4 = valor 8): el cursor los señala sin
-# estorbar al agarrar snacks (que buscan en la capa 1).
-const TAZO_PICK_MASK := 8
+# Capa de física «tazo_pick» (capa 5 = valor 16): todos los tazos están
+# ahí, sean sólidos o no, y el cursor los señala sin estorbar al agarrar
+# snacks (que buscan en la capa 1).
+const TAZO_PICK_MASK := 16
 const TAZO_PICK_RAY_LENGTH := 3.0
 # Snacks ABIERTOS a la vez sobre la mesa (GDD 5.3). Los que se cayeron al
 # piso o están en el inventario no cuentan. Lo subirá «Mesa Extensible».

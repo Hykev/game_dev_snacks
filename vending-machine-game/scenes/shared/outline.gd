@@ -5,18 +5,27 @@ extends RefCounted
 ## Lo comparten la mesa (snacks) y la máquina (casillas y botones), así el
 ## resaltado se ve igual en todo el juego. Usa `material_overlay`: una
 ## pasada extra sobre TODAS las superficies del modelo sin tocar su propio
-## material, y un solo material compartido por todos los objetos.
+## material. Hay un material compartido por cada `depth_offset` distinto.
 
 const _SHADER := preload("res://assets/shaders/outline.gdshader")
 
-# Se crea una sola vez, la primera vez que se usa.
-static var _material: ShaderMaterial
+# depth_offset -> ShaderMaterial. Se crean la primera vez que se piden.
+static var _materials: Dictionary[float, ShaderMaterial] = {}
 
 
-static func set_enabled(geometry: GeometryInstance3D, enabled: bool) -> void:
+## `depth_offset`: metros que el contorno se acerca a la cámara para que
+## no lo tape lo que el objeto tiene pegado debajo (ver outline.gdshader).
+## Solo para objetos gruesos, como los snacks.
+static func set_enabled(geometry: GeometryInstance3D, enabled: bool, depth_offset: float = 0.0) -> void:
 	if geometry == null:
 		return
-	if _material == null:
-		_material = ShaderMaterial.new()
-		_material.shader = _SHADER
-	geometry.material_overlay = _material if enabled else null
+	geometry.material_overlay = _material_for(depth_offset) if enabled else null
+
+
+static func _material_for(depth_offset: float) -> ShaderMaterial:
+	if not _materials.has(depth_offset):
+		var material := ShaderMaterial.new()
+		material.shader = _SHADER
+		material.set_shader_parameter(&"depth_offset", depth_offset)
+		_materials[depth_offset] = material
+	return _materials[depth_offset]

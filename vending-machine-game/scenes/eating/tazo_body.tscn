@@ -3,18 +3,18 @@
 [ext_resource type="Script" path="res://scenes/eating/tazo_body.gd" id="1_tazo_body"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_tazo"]
-top_radius = 0.045
-bottom_radius = 0.045
+top_radius = 0.03825
+bottom_radius = 0.03825
 height = 0.01
 radial_segments = 16
 rings = 1
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_tazo"]
 height = 0.01
-radius = 0.045
+radius = 0.03825
 
 [node name="TazoBody" type="StaticBody3D"]
-collision_layer = 8
+collision_layer = 16
 collision_mask = 0
 script = ExtResource("1_tazo_body")
 
