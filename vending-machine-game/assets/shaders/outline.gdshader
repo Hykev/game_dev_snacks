@@ -22,13 +22,14 @@ uniform float depth_offset = 0.0;
 
 void vertex() {
 	VERTEX *= 1.0 + outline_scale;
-	if (depth_offset > 0.0) {
-		// Se mueve sobre la línea que va a la cámara: en pantalla queda en
-		// el mismo lugar y del mismo tamaño; solo cambia su profundidad.
-		vec3 view_position = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-		view_position += normalize(-view_position) * depth_offset;
-		POSITION = PROJECTION_MATRIX * vec4(view_position, 1.0);
-	}
+	// Se mueve sobre la línea que va a la cámara: en pantalla queda en el
+	// mismo lugar y del mismo tamaño; solo cambia su profundidad.
+	// OJO: si el shader escribe POSITION (aunque sea dentro de un if), Godot
+	// ya no calcula la posición normal; por eso se escribe SIEMPRE (con
+	// depth_offset = 0 da la posición de siempre).
+	vec3 view_position = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	view_position += normalize(-view_position) * depth_offset;
+	POSITION = PROJECTION_MATRIX * vec4(view_position, 1.0);
 }
 
 void fragment() {
