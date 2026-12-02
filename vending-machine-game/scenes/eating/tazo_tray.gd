@@ -3,10 +3,10 @@ extends Node3D
 ## La bandeja de tazos de la mesa (izquierda, GDD 5.3).
 ##
 ## Muestra los tazos que esperan en la mesa (los decide GameState: la lista
-## manda) como discos sólidos colocados «a mano»: cada tazo nuevo aparece en
-## un lugar al azar, preferentemente bajo, y descansa sobre lo que tenga
-## debajo (TazoPile). No hay física de tazos: los snacks pueden caer encima
-## pero no los mueven, y nada tiembla.
+## manda) como discos sólidos: cada tazo nuevo cae en un lugar al azar,
+## preferentemente bajo, y descansa sobre lo que tenga debajo, inclinado si
+## queda colgando de un borde (TazoPile). No usa el motor de física: los
+## snacks pueden caer encima pero no los mueven, y nada tiembla.
 ##
 ## Snacks dentro de la bandeja: los tazos nuevos buscan lugares libres. Si
 ## la bandeja está tapada, el tazo queda encima del snack y, cuando ese
@@ -20,13 +20,11 @@ const TAZO_RADIUS := 0.03825
 # Lugares al azar que se prueban por tazo; gana el más bajo. Con pocos
 # intentos el montón queda desordenado; con muchos, demasiado parejo.
 const SPOT_ATTEMPTS := 6
-# Inclinación máxima al azar (grados): un montón real no es perfecto.
-const MAX_TILT_DEGREES := 3.0
-# Al colocarse, el tazo aparece un poco arriba y baja a su lugar.
-const PLACE_LIFT := 0.04
-const PLACE_SECONDS := 0.12
-# Al quitarle lo de abajo, baja a su nuevo lugar en este tiempo.
-const SETTLE_SECONDS := 0.15
+# Altura (sobre donde toca) desde la que cae cada tazo nuevo.
+const DROP_HEIGHT := 0.12
+# Inclinación al azar con la que aparece en el aire (grados); al caer se
+# endereza.
+const AIR_TILT_DEGREES := 30.0
 # Si se colocan muchos a la vez (cargar la partida, F1), uno cada tantos
 # frames de física, como si alguien los fuera poniendo.
 const PLACE_INTERVAL_FRAMES := 2
@@ -133,23 +131,23 @@ func _exit_tree() -> void:
 	_is_placing = false
 
 
-## Pone un tazo en la bandeja: elige su lugar, su inclinación y su altura,
-## y lo baja hasta ahí con una animación corta.
+## Suelta un tazo en la bandeja: elige su lugar, calcula cómo queda
+## apoyado y lo deja caer desde un poco arriba, girado al azar.
 func _place(body: TazoBody) -> void:
 	_tazos_root.add_child(body)
-	var tilt_x := deg_to_rad(randf_range(-MAX_TILT_DEGREES, MAX_TILT_DEGREES))
-	var tilt_z := deg_to_rad(randf_range(-MAX_TILT_DEGREES, MAX_TILT_DEGREES))
-	body.rotation = Vector3(tilt_x, randf() * TAU, tilt_z)
-	body.tilt = Vector2(tilt_x, tilt_z).length()
 	_choose_spot(body)
-	body.base = _rest(body, _placed_before(body))
-	var center := TazoPile.center_for(body.base, TAZO_RADIUS, body.tilt)
-	body.position = Vector3(body.spot.x, center + PLACE_LIFT, body.spot.y)
-	body.move_to_height(center, PLACE_SECONDS)
+	_settle(body, _placed_before(body))
+	body.yaw = randf() * TAU
+	var air_axis := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)).normalized()
+	if air_axis == Vector3.ZERO:
+		air_axis = Vector3.RIGHT
+	var air_tilt := deg_to_rad(randf_range(-AIR_TILT_DEGREES, AIR_TILT_DEGREES))
+	body.quaternion = Quaternion(Basis(air_axis, air_tilt) * Basis(Vector3.UP, body.yaw))
+	var start_height := TazoPile.center_height(body.pose.flat_base, 0.0) + DROP_HEIGHT
+	body.position = Vector3(body.pose.spot.x, start_height, body.pose.spot.y)
+	body.fall_to_pose()
 	if body.support_snack != null:
 		set_physics_process(true)
-
-
 
 
 ## Elige el lugar del tazo: prueba SPOT_ATTEMPTS lugares al azar sin snacks
@@ -170,15 +168,14 @@ func _choose_spot(body: TazoBody) -> void:
 			covering_snack = snack
 			covered_spot = spot
 			continue
-		body.spot = spot
-		var height := _rest(body, _placed_before(body))
+		var height := _rest(body, spot, _placed_before(body)).base
 		if height < best_height:
 			best_height = height
 			best_spot = spot
 	if best_height < INF:
-		body.spot = best_spot
+		body.pose.spot = best_spot
 		return
-	body.spot = covered_spot
+	body.pose.spot = covered_spot
 	body.support_snack = covering_snack
 	body.support_snack_position = covering_snack.global_position
 	body.support_height = _snack_top(covering_snack, covered_spot)
@@ -195,37 +192,38 @@ func _placed_before(body: TazoBody) -> Array[TazoBody]:
 	return placed
 
 
-## Dónde descansa `body` en su lugar actual, sobre los tazos `below`
-## (colocados antes que él) y su apoyo (fondo o snack): devuelve la altura
-## de su cara de abajo y anota si queda, aunque sea sobre otros tazos,
-## encima de un snack.
-func _rest(body: TazoBody, below: Array[TazoBody]) -> float:
-	var spots: Array[Vector2] = []
-	var tops: Array[float] = []
+## Cómo quedaría `body` en `spot` sobre los tazos `below` (colocados antes
+## que él) y su apoyo (fondo o snack). No cambia nada.
+func _rest(body: TazoBody, spot: Vector2, below: Array[TazoBody]) -> TazoPile.Pose:
+	var poses: Array[TazoPile.Pose] = []
 	for other in below:
-		spots.append(other.spot)
-		tops.append(TazoPile.top_for(other.base, TAZO_RADIUS, other.tilt))
+		poses.append(other.pose)
 	var floor_height := body.support_height if body.support_snack != null else 0.0
-	var support := TazoPile.support_index(body.spot, TAZO_RADIUS, floor_height, spots, tops)
-	if support < 0:
+	return TazoPile.rest(spot, TAZO_RADIUS, floor_height, poses)
+
+
+## Le pone a `body` su pose en su lugar actual y anota si queda, aunque sea
+## sobre otros tazos, encima de un snack (entonces no es sólido).
+func _settle(body: TazoBody, below: Array[TazoBody]) -> void:
+	body.pose = _rest(body, body.pose.spot, below)
+	if body.pose.support < 0:
 		body.on_snack = body.support_snack != null
-		return floor_height
-	body.on_snack = below[support].on_snack
-	return tops[support]
+	else:
+		body.on_snack = below[body.pose.support].on_snack
 
 
-## Recalcula la altura de todos los tazos en orden (cada uno sobre los de
-## antes) y baja con animación los que quedaron flotando: al quitar un tazo
-## de en medio o al moverse el snack que sostenía alguno.
+## Recalcula cómo queda cada tazo en orden (cada uno sobre los de antes) y
+## hace caer a los que perdieron lo que tenían debajo: al quitar un tazo de
+## en medio o al moverse el snack que sostenía alguno.
 func _relayout() -> void:
 	var placed: Array[TazoBody] = []
 	for body in _bodies:
 		if not body.is_inside_tree():
 			continue
-		var new_base := _rest(body, placed)
-		if absf(new_base - body.base) > 0.0005:
-			body.base = new_base
-			body.move_to_height(TazoPile.center_for(new_base, TAZO_RADIUS, body.tilt), SETTLE_SECONDS)
+		var old_pose := body.pose
+		_settle(body, placed)
+		if absf(body.pose.base - old_pose.base) > 0.0005 or absf(body.pose.tilt - old_pose.tilt) > 0.01:
+			body.fall_to_pose()
 		placed.append(body)
 	_wake_snacks()
 

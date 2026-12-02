@@ -5,8 +5,9 @@ extends StaticBody3D
 ##
 ## No usa física propia: es una superficie sólida. Los snacks pueden caer y
 ## quedarse encima, pero nunca lo mueven. Dónde va lo decide TazoTray
-## (colocado «a mano», apilado con TazoPile); este nodo solo guarda su
-## lugar y se mueve hasta él con una animación corta.
+## (cae en un lugar al azar y se apila con TazoPile); este nodo guarda su
+## pose y anima la caída: acelera como con gravedad, se endereza en el aire
+## y, al tocar, se inclina sobre el borde de lo que lo sostiene.
 ##
 ## Solo es sólido para los snacks cuando está quieto y descansa sobre el
 ## fondo de la bandeja (o sobre tazos que sí). Encima de un snack o
@@ -23,22 +24,25 @@ const SOLID_LAYER := 8
 const PICK_LAYER := 16
 # Capa de los snacks, para saber si alguno ocupa su lugar.
 const SNACK_MASK := 1
+# Gravedad de la caída animada (m/s²). Menos que la real (9.8) para que se
+# alcance a ver caer.
+const FALL_GRAVITY := 6.0
+# Al tocar, lo que tarda en inclinarse sobre el borde que lo sostiene.
+const TIP_SECONDS := 0.09
 
 ## Id del tazo que representa (lo usa la bandeja para emparejarlo con GameState).
 var tazo_id: StringName = &""
-## Lugar (x, z) sobre el fondo de la bandeja. No cambia: si lo de abajo se
-## va, el tazo solo baja.
-var spot := Vector2.ZERO
-## Inclinación en radianes (pequeña, para que el montón no se vea perfecto).
-var tilt := 0.0
+## Cómo queda apoyado (lugar, altura, inclinación; lo calcula la bandeja
+## con TazoPile). El lugar no cambia: si lo de abajo se va, solo baja.
+var pose := TazoPile.Pose.new()
+## Giro sobre sí mismo, al azar, para que no todos miren igual.
+var yaw := 0.0
 ## Si quedó encima de un snack (la bandeja estaba tapada): el snack, dónde
 ## estaba y a qué altura quedó su cara de arriba. Si el snack se mueve, el
 ## tazo cae a la bandeja.
 var support_snack: SnackBody = null
 var support_snack_position := Vector3.ZERO
 var support_height := 0.0
-## Altura actual de su cara de abajo (la calcula la bandeja).
-var base := 0.0
 ## Si descansa sobre un snack, directamente o sobre tazos que lo están (lo
 ## decide la bandeja). Así no es sólido: el snack se puede sacar.
 var on_snack := false:
@@ -78,20 +82,29 @@ func show_tazo(tazo: TazoData) -> void:
 		_apply_tazo()
 
 
-## Lleva el centro del disco a la altura `center_y` (coordenadas de la
-## bandeja) en `seconds` (0 = de golpe). Al colocarlo se ve como si alguien
-## lo bajara; al quitarle lo de abajo, como si cayera.
-## Mientras se mueve no es sólido.
-func move_to_height(center_y: float, seconds: float) -> void:
+## Lo hace caer desde donde está hasta su `pose` (la que ya le puso la
+## bandeja): primero cae plano acelerando hasta donde toca, enderezándose
+## en el aire; luego se inclina sobre el borde que lo sostiene. Mientras se
+## mueve no es sólido (cae a través de los snacks).
+func fall_to_pose() -> void:
 	if _move_tween != null:
 		_move_tween.kill()
-	if seconds <= 0.0:
-		position.y = center_y
-		_set_moving(false)
-		return
 	_set_moving(true)
-	_move_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_move_tween.tween_property(self, "position:y", center_y, seconds)
+	var flat_rotation := Quaternion(Basis(Vector3.UP, yaw))
+	var final_rotation := Quaternion(TazoPile.basis_for(pose, yaw))
+	var flat_center := TazoPile.center_height(pose.flat_base, 0.0)
+	var final_center := TazoPile.center_height(pose.base, pose.tilt)
+	_move_tween = create_tween()
+	var drop := position.y - flat_center
+	if drop > 0.001:
+		# Caída libre: con aceleración constante, t = raíz(2·altura / g), y
+		# EASE_IN cuadrático es justo esa curva (lento al inicio, rápido al final).
+		var seconds := sqrt(2.0 * drop / FALL_GRAVITY)
+		_move_tween.tween_property(self, "position:y", flat_center, seconds) 				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_move_tween.parallel().tween_property(self, "quaternion", flat_rotation, seconds)
+	# Al tocar: se inclina (si su centro cuelga fuera de lo que lo sostiene).
+	_move_tween.tween_property(self, "position:y", final_center, TIP_SECONDS) 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_move_tween.parallel().tween_property(self, "quaternion", final_rotation, TIP_SECONDS) 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_move_tween.finished.connect(_set_moving.bind(false))
 
 

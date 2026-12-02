@@ -41,7 +41,7 @@ El GDD completo está en `docs/GDD.md`; este archivo resume lo que importa para 
 ## Rendimiento
 
 - Mundo 3D dentro de un `SubViewport` de 640×360 escalado sin suavizado (nearest); UI encima a resolución completa.
-- Física solo en la mesa y solo para los snacks (`RigidBody3D`, máx. ~6). Los tazos NO usan física: `TazoTray` los coloca «a mano» en la bandeja de tazos (izquierda, 25 % de la mesa) y `TazoPile` calcula cómo se apilan; son `StaticBody3D` sobre los que los snacks pueden caer sin moverlos. Solo son sólidos (capa `tazos`) quietos y sobre el fondo; encima de un snack o mientras caen, los snacks los atraviesan (siempre están en `tazo_pick` para el cursor). Máx. `GameState.MAX_TABLE_TAZOS` = 30. `penetration_slop` bajo en project.godot para que un snack sobre un tazo de 1 cm no se vea hundido.
+- Física solo en la mesa y solo para los snacks (`RigidBody3D`, máx. ~6). Los tazos NO usan física: `TazoTray` los deja caer (animación, sin motor de física) en la bandeja de tazos (izquierda, 25 % de la mesa) y `TazoPile` calcula cómo se apilan e inclinan; son `StaticBody3D` sobre los que los snacks pueden caer sin moverlos. Solo son sólidos (capa `tazos`) quietos y sobre el fondo; encima de un snack o mientras caen, los snacks los atraviesan (siempre están en `tazo_pick` para el cursor). Máx. `GameState.MAX_TABLE_TAZOS` = 30. `penetration_slop` bajo en project.godot para que un snack sobre un tazo de 1 cm no se vea hundido.
 - Los bocados no son objetos: contador + partículas + sonido.
 - Pools para objetos que aparecen seguido (números flotantes, partículas).
 - Objetivo: 60 FPS en una PC modesta con gráfica integrada.
