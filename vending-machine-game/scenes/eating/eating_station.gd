@@ -151,6 +151,20 @@ func _release_drop_queue() -> void:
 		_place_tazo_above_tray(body)
 		for frame in TAZO_DROP_INTERVAL_FRAMES:
 			await get_tree().physics_frame
+			# Si la escena se recargó mientras esperaba (nueva partida,
+			# cargar), esta mesa ya salió del árbol: no hay nada más que soltar
+			# (_exit_tree ya liberó los que esperaban).
+			if not is_inside_tree():
+				return
+	_is_dropping = false
+
+
+## Al salir del árbol (recargar la escena): los tazos que esperaban su turno
+## nunca entraron al árbol, así que nadie más los liberaría.
+func _exit_tree() -> void:
+	for body in _drop_queue:
+		body.free()
+	_drop_queue.clear()
 	_is_dropping = false
 
 

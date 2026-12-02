@@ -12,6 +12,13 @@ extends RigidBody3D
 ## delgado eso se notaba (se hundían en la mesa y entre ellos). Con el margen,
 ## lo encimado queda dentro de la colisión y el disco visible no se atraviesa.
 ##
+## Equilibrio entre «se mueve» y «no tiembla» (medido con un snack que cae
+## sobre 50 tazos): pesa lo mismo que un snack (150 g) y tiene freno lineal
+## y angular (2 y 3), así un golpe lo mueve unos cm pero no sale disparado.
+## Además, en project.godot los cuerpos se duermen si se mueven a menos de
+## 8 cm/s (sleep_velocity_threshold): sin eso, un snack apoyado encima del
+## montón lo hacía temblar sin parar.
+##
 ## No guarda estado del juego: qué tazos hay lo decide GameState; la mesa
 ## crea o borra estos cuerpos para que coincidan. Tampoco se agarra: el
 ## clic sobre él lo maneja la mesa (por ahora abre su carta).
