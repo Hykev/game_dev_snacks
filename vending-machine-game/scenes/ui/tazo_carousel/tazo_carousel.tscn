@@ -1,6 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/tazo_carousel/tazo_carousel.gd" id="1_carousel"]
+[ext_resource type="Shader" path="res://assets/shaders/blur_dim.gdshader" id="2_blur"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
+shader = ExtResource("2_blur")
+shader_parameter/blur_amount = 2.5
+shader_parameter/brightness = 0.45
 
 [node name="TazoCarousel" type="CanvasLayer"]
 layer = 2
@@ -24,6 +30,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+material = SubResource("ShaderMaterial_blur")
 color = Color(0, 0, 0, 0.6)
 
 [node name="Ring" type="Control" parent="Root"]

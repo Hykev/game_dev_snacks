@@ -12,8 +12,11 @@ extends CanvasLayer
 ## consulta en _process). Al cerrarse avisa con tazo_carousel_closed para
 ## que la mesa vuelva a aceptar entrada.
 ##
-## Pendiente: teclas C / V / R (acciones del Input Map), la serie en la
-## carta y la animación de revelación del tazo.
+## Teclas (acciones del Input Map; los botones también se pueden usar con
+## clic): tazo_collect / tazo_pack / tazo_recycle para actuar, stand_up (Q)
+## para volver a la mesa (otra Q ya levanta al jugador).
+##
+## Pendiente: la serie en la carta y la animación de revelación del tazo.
 
 ## Nombre visible de cada rareza (pasa por tr() al mostrarse).
 const RARITY_NAMES: Dictionary = {
@@ -31,10 +34,9 @@ const RARITY_NAMES: Dictionary = {
 const SIDE_SLOTS := 3
 # Diámetro (px) del disco del centro.
 const SLOT_SIZE := 190.0
-# Distancia (px) del centro al primer tazo de un lado. Cada paso siguiente
-# mide este tanto menos (se enciman más, como cartas en abanico).
-const SPACING := 165.0
-const SPACING_SHRINK := 0.8
+# Parte de cada disco de los lados que queda tapada por el de enfrente
+# (como una baraja abierta): 0.2 = 20 % tapado, 80 % a la vista.
+const COVERED := 0.2
 # Por cada paso hacia un lado: tamaño que conserva y brillo que pierde.
 const SIDE_SCALE := 0.74
 const SIDE_DARKEN := 0.28
@@ -69,6 +71,10 @@ var _center := 0
 # golpe y esto va de ±1 a 0, así los discos se deslizan a su lugar.
 var _offset := 0.0
 var _scroll_tween: Tween
+# Nombres de las teclas de cada acción (ej. «C»), para los botones.
+var _collect_key := ""
+var _pack_key := ""
+var _recycle_key := ""
 
 
 func _ready() -> void:
@@ -88,6 +94,10 @@ func _ready() -> void:
 	# Clic fuera de los tazos y de la carta (sobre el fondo oscuro) cierra.
 	_dimmer.gui_input.connect(_on_dimmer_gui_input)
 	_hint_label.text = tr("Rueda o ← →: girar · Clic en uno de los lados: traerlo al centro")
+	_collect_key = ActionKey.name_of(&"tazo_collect")
+	_pack_key = ActionKey.name_of(&"tazo_pack")
+	_recycle_key = ActionKey.name_of(&"tazo_recycle")
+	_close_button.text = tr("Volver a la mesa (%s)") % ActionKey.name_of(&"stand_up")
 
 
 ## Abre el carrusel con el tazo `index` de la mesa al centro.
@@ -112,8 +122,9 @@ func close() -> void:
 
 # --- Entrada ---
 
-## Girar va en _input (antes que la UI): si no, la rueda sobre el fondo o
-## las flechas sobre los botones se las quedaría la interfaz.
+## La entrada del carrusel va en _input (antes que la UI y que el jugador):
+## si no, la rueda sobre el fondo o las flechas sobre los botones se las
+## quedaría la interfaz, y Q levantaría al jugador de la mesa.
 func _input(event: InputEvent) -> void:
 	if not _root.visible:
 		return
@@ -121,15 +132,24 @@ func _input(event: InputEvent) -> void:
 		_scroll_by(1)
 	elif event.is_action_pressed(&"tazo_prev"):
 		_scroll_by(-1)
+	elif event.is_action_pressed(&"stand_up"):
+		# Primero se vuelve a la mesa; levantarse pide otra Q.
+		close()
+	elif event.is_action_pressed(&"tazo_collect"):
+		_press(_collect_button)
+	elif event.is_action_pressed(&"tazo_pack"):
+		_press(_pack_button)
+	elif event.is_action_pressed(&"tazo_recycle"):
+		_press(_recycle_button)
 	else:
 		return
 	get_viewport().set_input_as_handled()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if _root.visible and event.is_action_pressed(&"ui_cancel"):
-		close()
-		get_viewport().set_input_as_handled()
+## La tecla hace lo mismo que el clic, y solo si el botón está activo.
+func _press(button: Button) -> void:
+	if not button.disabled:
+		button.pressed.emit()
 
 
 func _on_dimmer_gui_input(event: InputEvent) -> void:
@@ -249,11 +269,25 @@ func _layout() -> void:
 
 
 ## Distancia horizontal (px) del centro a un disco que está a `step` pasos.
-## Cada paso mide SPACING_SHRINK veces el anterior (suma geométrica).
+## Cada disco queda detrás del anterior (más cerca del centro), tapado en
+## COVERED de su ancho. Entre dos pasos (al girar) se interpola.
 func _step_x(step: float) -> float:
 	var distance := absf(step)
-	var x := SPACING * (1.0 - pow(SPACING_SHRINK, distance)) / (1.0 - SPACING_SHRINK)
+	var whole := floori(distance)
+	var x := lerpf(_deck_x(whole), _deck_x(whole + 1), distance - whole)
 	return x * signf(step)
+
+
+## Distancia del centro al disco del paso entero `steps`: se suman, paso a
+## paso, el radio del de enfrente y lo que se asoma el de atrás.
+func _deck_x(steps: int) -> float:
+	var x := 0.0
+	var front_radius := SLOT_SIZE * 0.5
+	for i in steps:
+		var back_radius := front_radius * SIDE_SCALE
+		x += front_radius + back_radius - back_radius * 2.0 * COVERED
+		front_radius = back_radius
+	return x
 
 
 # --- Carta del tazo del centro ---
@@ -280,17 +314,18 @@ func _update_card() -> void:
 		_status_label.text = tr("¡Nuevo para tu colección!")
 	# GDD 5.8: si no se puede coleccionar, el botón queda en gris.
 	_collect_button.disabled = not can_collect
+	_collect_button.text = tr("Coleccionar (%s)") % _collect_key
 
 	# Empacar = mandarlo a la caja de envío. Solo si la caja está junto a
 	# la mesa y tiene lugar; si no, el botón queda en gris y se explica por qué.
-	_pack_button.text = tr("Empacar ($%d)") % GameState.get_table_tazo_sale_price(index)
+	_pack_button.text = tr("Empacar $%d (%s)") % [GameState.get_table_tazo_sale_price(index), _pack_key]
 	_pack_button.disabled = not GameState.can_pack()
 	if GameState.get_box_location() != GameState.BoxLocation.TABLE:
 		_status_label.text += "\n" + tr("La caja de envío no está junto a la mesa")
 	elif GameState.is_box_full():
 		_status_label.text += "\n" + tr("La caja de envío está llena (%d/%d): llévala a la puerta") % [
 			GameState.get_shipping_box_count(), GameState.SHIPPING_BOX_CAPACITY]
-	_recycle_button.text = tr("Reciclar (✦%d)") % Economy.get_recycle_shines(tazo)
+	_recycle_button.text = tr("Reciclar ✦%d (%s)") % [Economy.get_recycle_shines(tazo), _recycle_key]
 
 
 ## Los tazos de la mesa cambiaron (se coleccionó, empacó o recicló uno). El

@@ -37,8 +37,8 @@ var _in_machine := false
 
 
 func _ready() -> void:
-	_interact_key_name = _get_action_key_name("interact")
-	_stand_up_key_name = _get_action_key_name("stand_up")
+	_interact_key_name = ActionKey.name_of(&"interact")
+	_stand_up_key_name = ActionKey.name_of(&"stand_up")
 	_prompt_label.hide()
 	_hint_label.hide()
 	EventBus.fullness_changed.connect(_on_fullness_changed)
@@ -177,20 +177,3 @@ func _on_interaction_prompt_changed(prompt_text: String) -> void:
 	# Formato del GDD: «E · Sentarse». tr() permite traducirlo después.
 	_prompt_label.text = "%s · %s" % [_interact_key_name, tr(prompt_text)]
 	_prompt_label.show()
-
-
-## Devuelve el nombre legible de la primera tecla de una acción.
-## Si la acción usa "physical keycode" (posición de la tecla), lo convierte
-## a la letra real según la distribución del teclado del jugador.
-func _get_action_key_name(action: StringName) -> String:
-	for event in InputMap.action_get_events(action):
-		if event is InputEventKey:
-			var key_event := event as InputEventKey
-			var keycode := key_event.keycode
-			if keycode == KEY_NONE:
-				keycode = DisplayServer.keyboard_get_keycode_from_physical(key_event.physical_keycode)
-			# Respaldo: si no se pudo traducir, usar la posición física tal cual.
-			if keycode == KEY_NONE:
-				keycode = key_event.physical_keycode
-			return OS.get_keycode_string(keycode)
-	return "?"
