@@ -336,13 +336,14 @@ func _press_button(button: MachineButton) -> void:
 # --- + y $ ---
 
 ## Usa lo tecleado. `and_pay` = true para $, false para +. Lo tecleado se
-## borra siempre (salió bien o no); si hubo un error, la pantalla grande
-## dice por qué.
+## borra (salió bien o no; si hubo un error, la pantalla grande dice por
+## qué), salvo una casilla válida con $: se queda para agregarla con +.
 ##   - Nada tecleado: $ paga el carrito; + pide teclear una casilla.
 ##   - Un código secreto: muestra su mensaje (con + o $).
-##   - Una casilla: + la agrega al carrito. $ no la agrega (todo pasa
-##     primero por el carrito): paga lo que ya hay en el carrito, o, si está
-##     vacío, avisa que primero se agregue con +.
+##   - Una casilla: + la agrega al carrito (y se borra). $ no la agrega
+##     (todo pasa primero por el carrito): paga lo que ya hay en el carrito,
+##     o, si está vacío, avisa que primero se agregue con +. En ambos casos
+##     la casilla sigue escrita, lista para el +.
 func _use_typed_code(and_pay: bool) -> void:
 	if _typed == "":
 		if and_pay:
@@ -362,6 +363,8 @@ func _use_typed_code(and_pay: bool) -> void:
 		_show_message(tr("Código no válido: %s") % typed)
 		return
 	if and_pay:
+		# Sigue escrita: solo + la usa (y la borra).
+		_typed = typed
 		if GameState.get_cart_count() > 0:
 			_checkout()
 		else:
