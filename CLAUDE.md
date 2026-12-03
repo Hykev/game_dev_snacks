@@ -13,6 +13,7 @@ El GDD completo está en `docs/GDD.md`; este archivo resume lo que importa para 
 - Commits pequeños con mensajes claros en español.
 - El GDD (`docs/GDD.md`, ~28k tokens) se consulta antes de programar cada sistema, pero **nunca se lee entero**: busca con Grep la sección que necesitas y lee solo esas líneas.
 - `docs/pendientes.md` lista lo que falta, lo temporal y el siguiente paso. Léelo al empezar una sesión y actualízalo al cerrar cada paso.
+- Los modelos 3D se hacen en una sesión aparte con Blender. `docs/arte.md` tiene las reglas compartidas (exportar, nombres de piezas, medidas que usa el código): léelo antes de tocar un modelo o una escena que lo use, y actualízalo si cambia algo que afecta a la otra sesión.
 
 ## Principios de arquitectura (no romper)
 

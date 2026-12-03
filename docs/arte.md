@@ -1,0 +1,75 @@
+# Arte 3D — reglas compartidas entre Blender y el juego
+
+Este archivo es el puente entre la sesión de arte (Blender) y la de programación (Godot).
+Ambas lo leen al empezar y lo actualizan cuando cambia algo que afecta a la otra.
+Estilo general: GDD sección 3 (low poly + texturas pixel art).
+
+## Exportar
+
+- Formato **glTF binario (`.glb`)**, uno por objeto, en `res://assets/models/<objeto>/<objeto>.glb`.
+  El `.blend` fuente va junto (`<objeto>.blend`) para poder editarlo después.
+- **1 unidad = 1 metro.** Aplicar escala y rotación (Ctrl+A → All Transforms) antes de exportar.
+- Eje: Blender usa Z arriba; el exportador glTF lo convierte a Y arriba (dejar «+Y Up» activado).
+  El **frente** del objeto mira a **−Y en Blender** (= +Z en Godot, hacia el jugador).
+- Origen del objeto principal: centro de la base, en el piso.
+
+## Piezas separadas y nombres
+
+- Un objeto (mesh) por cada pieza que el jugador toca, que se mueve, se ilumina o cambia de material.
+  Lo decorativo que nunca cambia va unido al cuerpo.
+- Nombres en inglés, `PascalCase`, sin números automáticos (`Key_A`, no `Cube.037`).
+- El **origen de cada pieza va donde gira**: tapa → en la bisagra; tecla → en su centro, en la cara de atrás.
+- Sin colisiones en el `.glb`: las formas de colisión las pone Godot (cajas simples, más baratas).
+- Puntos que usa el código (cámaras, dónde se para el jugador, dónde caen las bolsas) se marcan
+  con un **Empty** con el nombre indicado; Godot lo importa como `Node3D`.
+
+## Texturas
+
+- Pixel art, potencias de 2 (64, 128, 256). Un atlas por objeto si se puede.
+- Densidad aproximada: **64 px por metro** para lo grande, más para lo que se ve de cerca (teclado, mesa).
+- Sin mipmaps ni suavizado: en Godot se importan con filtro *nearest* (lo ajusta la sesión de juego).
+- Materiales simples (Principled BSDF con Base Color); nada de nodos que glTF no exporte.
+- Las pantallas (LCD) son un plano aparte con material propio: el texto lo dibuja Godot encima.
+
+## Presupuesto
+
+- Objetivo: 60 FPS en gráfica integrada, mundo renderizado a 640×360.
+- Orientativo: máquina ≤ 3.000 triángulos, mesa ≤ 1.500, objetos chicos ≤ 300.
+
+## Modelos con interacción (prioridad)
+
+Medidas actuales del prototipo gris; se pueden cambiar avisando aquí.
+
+### Máquina expendedora (`vending_machine`)
+
+Cuerpo 1,2 × 2,0 × 0,8 m (ancho × alto × fondo). Piezas que usa el código:
+
+| Pieza | Para qué |
+| --- | --- |
+| `Cabinet` | Cuerpo (decorativo unido) |
+| `Window` | Vidrio de las casillas (material transparente aparte) |
+| `Slot_A1` … `Slot_E4` | 20 casillas, 5 filas (A–E) × 4 columnas; origen al frente de cada casilla |
+| `CartScreen` | LCD grande con la lista del carrito |
+| `CodeScreen` | Pantalla chica con lo tecleado |
+| `Key_A`…`Key_E`, `Key_0`…`Key_9`, `Key_Back`, `Key_Add`, `Key_Pay` | Teclado (una pieza por tecla) |
+| `TrayFlap` | Tapa de la bandeja; origen en la bisagra de abajo |
+| `Tray` | Hueco de la bandeja donde caen las bolsas |
+| Empty `TrayDrop` | Dónde aparecen las bolsas al caer |
+
+### Mesa + sofá (`eating_table`)
+
+Mesa 1,6 × 0,75 × 0,9 m. La superficie debe ser plana (los snacks usan física).
+Zona de comer = 75 % derecho, bandeja de tazos = 25 % izquierdo (`TazoTray`), con un borde bajo.
+
+### Otros con interacción
+
+Cama, inodoro, puerta (con bandeja), caja de envío, repisa de álbumes, teléfono, TV, refrigerador,
+ventana, bote de basura, mesa de noche (GDD sección 9). Se agregan aquí al empezar cada uno.
+
+## Estado
+
+| Modelo | Estado | Notas |
+| --- | --- | --- |
+| Paredes del apartamento | En progreso (usuario) | Primera prueba del flujo Blender → Godot |
+| Máquina expendedora | Por hacer | |
+| Mesa + sofá | Por hacer | |

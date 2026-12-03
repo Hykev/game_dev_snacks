@@ -8,7 +8,35 @@ Lo marcado **TEMPORAL** en el código (comentarios `TEMPORAL:`) está explicado 
 Hecho: pasos 1–7 (proyecto, jugador, Interactable, máquina con panel 2D, mesa con zonas, agarrar/abrir/comer, tazos con LootSystem, carta con coleccionar/vender/reciclar, llenura y baño, reloj del día con digestión y sueño, cama con confirmación, desmayo a las 02:00, resumen del día y día siguiente, guardado/carga en JSON, caja de envío física (empacar en la mesa → llevarla en el inventario → puerta) con repartidor que llega 1 h después de dejarla (la caja queda bloqueada) y deja el dinero en la bandeja, avisos en pantalla y menú de depuración F1 con control del reloj).
 El loop completo comprar → comer → tazo → vender → baño → dormir → guardar funciona en `scenes/world/test_room.tscn`. El fin del día lo coordina `DayCycle` (scenes/world/day_cycle.gd).
 
-## Siguiente: máquina 3D (último paso del prototipo gris)
+## Hoja de ruta (orden acordado, 2026-12-03)
+
+Los modelos finales se hacen en paralelo en una sesión aparte con Blender; las reglas compartidas están en `docs/arte.md`.
+El prototipo sigue en gris en este orden (cada punto se parte en pasos chicos al empezarlo):
+
+1. **Menú de pausa (Esc)** — GDD 11 «Pantallas»: Continuar, Opciones, Guardar y salir al menú, Salir al escritorio. Pausa el árbol y el reloj. Opciones mínimas al inicio (volumen por bus, sensibilidad, pantalla completa); el resto crece después.
+2. **Teléfono (Tab)** — GDD 11 «El teléfono»: la cámara baja y aparece el teléfono con la pantalla de inicio; el reloj **no** se pausa. Apps que aparecen poco a poco y globo rojo de «nuevo».
+   1. Teléfono base con apps vacías.
+   2. Mejoras como datos: `UpgradeData` (.tres en `data/upgrades/`, costo `C(n) = base · rⁿ`, desbloqueo por capítulo o por otra mejora), compra en `GameState`, `Stats` calcula los efectos. Apps FitBro, CasaMart, TazoBay y VendiMagic (✦) con las mejoras del capítulo 1 primero (GDD 8).
+   3. BanCruel: deuda, pago semanal cada 7 días (GDD 7 «Plan de pagos»), abonos, cuenta de ahorro (2 % al dormir) y pantalla de fin de semana («PAGADO» o semana perdida).
+   4. TazoBay: publicar tazos desde el teléfono e historial de ventas (convive con la caja física).
+   5. Álbum (atajo a la colección), Ajustes (= opciones de la pausa) y Mensajes (cuando exista el diálogo).
+3. **Bebidas** en la fila E (GDD 6 «Bebidas») y sus efectos temporales.
+4. **Revelación animada del tazo** (GDD 3 «Juice»).
+5. **Códigos secretos:** premio de cada código, recordar los usados, esconderlos en el apartamento.
+
+Sistemas del GDD que aún no existen (después, o antes si algo de arriba los necesita):
+
+- **Progresión por capítulos:** `ChapterData` (.tres), fragmentos mágicos (GDD 5.6), llamada del Ente al pagar con los fragmentos, la máquina sube de nivel y desbloquea snacks, apps que aparecen por capítulo.
+- **Suerte visible** en el HUD (trébol) y sus fuentes (GDD 5.7); anti-mala-racha.
+- **Semana perdida y prestigio:** Ecos, `meta.json`, Compasión de Azar, app Ecos (GDD 4 y 8).
+- **Menú principal** con 3 ranuras y pantalla de opciones completa (GDD 11).
+- **Tutorial, diálogos y objetivos:** Dialogue Manager, `ObjectiveSystem`, intro, llamadas del Ente, notas del repartidor (GDD 12).
+- **Álbumes en la repisa** con páginas y bonos por completar (GDD 5.8).
+- **Corruptos y Error 67** (GDD 5.10, desde el capítulo 3).
+- **Zonas decorativas:** TV, ventana con planta, refrigerador, bote de basura, mesa de noche (GDD 9).
+- Easter eggs, logros de Steam y traducción al inglés (GDD 13 y 15).
+
+## Máquina 3D (último paso del prototipo gris)
 
 Se hace por pasos (GDD 5.1):
 
@@ -21,7 +49,7 @@ Se hace por pasos (GDD 5.1):
 
 - `meta.json` para los Ecos (cuando existan) y menú principal con 3 ranuras (hoy siempre ranura 1, se carga sola al iniciar).
 - Para empezar de cero: menú de depuración (F1) → «Nueva partida» (ranura actual) o «Borrar TODOS los guardados y cerrar» (todas las ranuras; cierra sin volver a guardar).
-- **Menú de pausa (Esc):** aún no existe. Hoy Esc solo suelta el ratón y F1 puede pausar el reloj. Llegará con el menú principal (pausar el árbol de escenas, opciones, guardar y salir).
+- **Menú de pausa (Esc):** aún no existe (punto 1 de la hoja de ruta). Hoy Esc solo suelta el ratón y F1 puede pausar el reloj.
 - Caja de envío: capacidad 5 (`GameState.SHIPPING_BOX_CAPACITY`, TEMPORAL). Futura rama de mejoras para agrandarla.
 - Al cargar, el jugador aparece en su posición inicial de la escena (no se guardan posiciones).
 - Envíos: falta la bandeja animada de la puerta, publicar desde la app TazoBay del teléfono, las notas del repartidor y las mejoras (Recolección a Domicilio, Repartidor Puntual, Venta Instantánea).
