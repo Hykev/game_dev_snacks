@@ -9,7 +9,8 @@ extends StaticBody3D
 ##      y el dinero mientras se teclea): se teclea la casilla (ej. «A1»).
 ##      + la agrega al carrito; $ termina la compra.
 ##   4. $ paga el carrito (todo pasa primero por el carrito: $ con una
-##      casilla tecleada no la compra). Con un código secreto, + o $ muestran
+##      casilla tecleada no la agrega; paga lo que ya hay y, si el carrito
+##      está vacío, avisa que primero se agregue). Con un código secreto, + o $ muestran
 ##      su mensaje (GDD 13). Lo que no alcanza se queda en el carrito. Ante
 ##      cualquier error, lo tecleado se borra y la pantalla grande explica.
 ##   5. Clic izquierdo en una casilla la agrega directo, solo con la mejora
@@ -339,8 +340,9 @@ func _press_button(button: MachineButton) -> void:
 ## dice por qué.
 ##   - Nada tecleado: $ paga el carrito; + pide teclear una casilla.
 ##   - Un código secreto: muestra su mensaje (con + o $).
-##   - Una casilla: + la agrega al carrito. $ no la compra directo: todo
-##     pasa primero por el carrito.
+##   - Una casilla: + la agrega al carrito. $ no la agrega (todo pasa
+##     primero por el carrito): paga lo que ya hay en el carrito, o, si está
+##     vacío, avisa que primero se agregue con +.
 func _use_typed_code(and_pay: bool) -> void:
 	if _typed == "":
 		if and_pay:
@@ -360,7 +362,10 @@ func _use_typed_code(and_pay: bool) -> void:
 		_show_message(tr("Código no válido: %s") % typed)
 		return
 	if and_pay:
-		_show_message(tr("Primero agrega %s al carrito con +") % typed)
+		if GameState.get_cart_count() > 0:
+			_checkout()
+		else:
+			_show_message(tr("Primero agrega %s al carrito con +") % typed)
 		return
 	_add_to_cart(slot)
 
