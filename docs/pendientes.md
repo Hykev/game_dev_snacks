@@ -15,7 +15,8 @@ El prototipo sigue en gris en este orden (cada punto se parte en pasos chicos al
 
 1. **Menú de pausa (Esc)** — GDD 11 «Pantallas».
    1. **Hecho:** `scenes/ui/pause/` con acción `pause` (Esc / Start). Pausa todo el árbol (física, animaciones y el reloj de `TimeManager`) sin cambiar el modo del jugador; al continuar, el ratón vuelve a como estaba. Continuar y «Guardar y salir al escritorio» (`SaveManager.save_and_quit`); fondo borroso. Con F1 abierto, Esc cierra la depuración. Esc ya no suelta el ratón al caminar (un clic lo recaptura si se soltó por Alt+Tab).
-   2. **Siguiente:** Opciones mínimas (volumen por bus, sensibilidad del ratón, pantalla completa) guardadas en `user://settings.cfg`, aparte de las ranuras.
+   2. **Hecho:** Opciones (`scenes/ui/options/`, panel reutilizable para el menú principal y la app Ajustes): volumen General / Música / Efectos / Voces / Interfaz (buses en `default_bus_layout.tres`, los aplica `AudioManager`), sensibilidad del ratón 25–300 % e invertir eje vertical (los aplica el jugador), pantalla completa (la aplica `SaveManager`). Los valores viven en `GameSettings` (`SaveManager.settings`), se aplican al momento con `SaveManager.apply_settings()` → `EventBus.settings_changed` y se escriben en `user://settings.cfg` al volver (valen para las 3 ranuras). Esc / B en Opciones vuelve a la lista de la pausa.
+   - Falta del GDD 11: FOV, resolución y escala de píxel, V-Sync, límite de FPS, idioma, velocidad del texto, reasignar teclas, accesibilidad y sensibilidad del stick (cuando exista mirar con control). El diseño visual de todos los menús queda para el Theme de la GUI.
    3. «Guardar y salir al menú»: desactivado hasta que exista el menú principal.
    - Ideas: pausar solo al perder el foco de la ventana.
 2. **Teléfono (Tab)** — GDD 11 «El teléfono»: la cámara baja y aparece el teléfono con la pantalla de inicio; el reloj **no** se pausa. Apps que aparecen poco a poco y globo rojo de «nuevo».

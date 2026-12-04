@@ -47,8 +47,8 @@ const SEATED_MAX_YAW_DEGREES := 90.0
 @export var acceleration: float = 20.0
 
 @export_group("Cámara")
-## Radianes que gira la cámara por cada píxel que se mueve el ratón.
-## Más adelante vendrá del menú de opciones.
+## Radianes que gira la cámara por cada píxel que se mueve el ratón, con la
+## sensibilidad de Opciones al 100 %. Opciones la multiplica.
 @export var mouse_sensitivity: float = 0.002
 ## Límite para mirar arriba/abajo; evita que la cámara dé la vuelta completa.
 @export var max_pitch_degrees: float = 85.0
@@ -78,6 +78,10 @@ var _head_tween: Tween
 var _stand_point: Node3D = null
 # Orientación (Y) al sentarse en el baño; base del límite de giro.
 var _seated_yaw := 0.0
+# Sensibilidad final (base × Opciones) y si el eje vertical va invertido.
+# Se recalculan solo al cambiar las opciones, no en cada movimiento.
+var _look_sensitivity := 0.0
+var _invert_y := false
 
 
 func _ready() -> void:
@@ -93,7 +97,15 @@ func _ready() -> void:
 	EventBus.fullness_changed.connect(_on_fullness_changed)
 	EventBus.sleepy_changed.connect(_on_sleepy_changed)
 	EventBus.player_place_requested.connect(_place_at)
+	EventBus.settings_changed.connect(_apply_settings)
+	_apply_settings()
 	_set_mode(Mode.WALK)
+
+
+## Lee de Opciones la sensibilidad y la inversión del ratón.
+func _apply_settings() -> void:
+	_look_sensitivity = mouse_sensitivity * SaveManager.settings.mouse_sensitivity
+	_invert_y = SaveManager.settings.invert_mouse_y
 
 
 ## Coloca al jugador en `point`: misma posición, mirando hacia donde mira el
@@ -216,14 +228,15 @@ func _unhandled_input(event: InputEvent) -> void:
 func _handle_look(event: InputEvent) -> bool:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var motion := event as InputEventMouseMotion
-		rotate_y(-motion.relative.x * mouse_sensitivity)
+		rotate_y(-motion.relative.x * _look_sensitivity)
 		# Sentado en el baño no puede mirar hacia atrás: el giro se limita a
 		# ±SEATED_MAX_YAW_DEGREES desde hacia donde se sentó.
 		if _mode == Mode.BATHROOM:
 			var max_yaw := deg_to_rad(SEATED_MAX_YAW_DEGREES)
 			var offset := clampf(angle_difference(_seated_yaw, rotation.y), -max_yaw, max_yaw)
 			rotation.y = _seated_yaw + offset
-		_head.rotate_x(-motion.relative.y * mouse_sensitivity)
+		var vertical := motion.relative.y * (-1.0 if _invert_y else 1.0)
+		_head.rotate_x(-vertical * _look_sensitivity)
 		var max_pitch := deg_to_rad(max_pitch_degrees)
 		_head.rotation.x = clampf(_head.rotation.x, -max_pitch, max_pitch)
 		return true

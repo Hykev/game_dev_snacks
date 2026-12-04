@@ -16,15 +16,23 @@ extends Node
 const SAVE_VERSION := 1
 const SLOT_COUNT := 3
 const SLOT_PATH := "user://save_slot_%d.json"
+## Opciones del jugador: un solo archivo para todas las ranuras.
+const SETTINGS_PATH := "user://settings.cfg"
 
 ## Ranura en uso (1 a SLOT_COUNT).
 var current_slot := 1
+## Opciones en uso (volumen, ratón, pantalla). Las escenas las leen y, al
+## cambiarlas, llaman a apply_settings() y luego a save_settings().
+var settings := GameSettings.new()
 
 # true tras borrar todo: al cerrar la ventana ya no se guarda.
 var _skip_save_on_close := false
 
 
 func _ready() -> void:
+	# Las opciones van primero: AudioManager (siguiente autoload) y las
+	# escenas las leen en su _ready.
+	load_settings()
 	# Corre después de GameState y TimeManager (orden de autoloads), así que
 	# la partida ya está cargada cuando las escenas leen sus valores en _ready.
 	if has_save(current_slot):
@@ -36,6 +44,49 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and not _skip_save_on_close:
 		save_game()
+
+
+## Lee user://settings.cfg (si no existe, quedan los valores por defecto)
+## y aplica la pantalla completa.
+func load_settings() -> void:
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_PATH) == OK:
+		settings.load_from(config)
+	_apply_window_mode()
+
+
+## Escribe las opciones actuales en user://settings.cfg.
+func save_settings() -> bool:
+	var config := ConfigFile.new()
+	settings.save_to(config)
+	var error := config.save(SETTINGS_PATH)
+	if error != OK:
+		push_error("SaveManager: no se pudieron guardar las opciones (%s)" % error)
+		return false
+	return true
+
+
+## Aplica las opciones ya cambiadas en `settings`: la ventana aquí (no tiene
+## otro dueño) y el resto lo aplica quien escucha settings_changed.
+func apply_settings() -> void:
+	_apply_window_mode()
+	EventBus.settings_changed.emit()
+
+
+func _apply_window_mode() -> void:
+	# Sin ventana (pruebas automáticas) no hay nada que cambiar.
+	if DisplayServer.get_name() == "headless":
+		return
+	var current := DisplayServer.window_get_mode()
+	var is_fullscreen := current == DisplayServer.WINDOW_MODE_FULLSCREEN \
+			or current == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+	# Solo se cambia si hace falta: así una ventana maximizada se queda así.
+	if is_fullscreen == settings.fullscreen:
+		return
+	if settings.fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 
 
 func has_save(slot: int) -> bool:

@@ -36,7 +36,7 @@ El GDD completo está en `docs/GDD.md`; este archivo resume lo que importa para 
 | `Database` | Carga e indexa todos los `.tres` por id | Modificar datos |
 | `GameState` | Estado del jugador y operaciones válidas; emite señales | Tocar escenas o UI |
 | `TimeManager` | Reloj del día, pausa, eventos de hora | Decidir qué pasa al dormir |
-| `SaveManager` | JSON en `user://` con versión; 3 ranuras; `meta.json` aparte para Ecos | Guardar nodos o posiciones físicas |
+| `SaveManager` | JSON en `user://` con versión; 3 ranuras; `meta.json` aparte para Ecos; opciones del jugador (`settings`, `user://settings.cfg`) | Guardar nodos o posiciones físicas |
 | `AudioManager` | Música por capas, pool de efectos, buses | Decidir cuándo sonar |
 
 ## Rendimiento

@@ -10,6 +10,13 @@ extends Node
 
 # Las señales se irán agregando conforme se programe cada sistema.
 
+# --- Opciones ---
+
+## Cambió algo en SaveManager.settings (volumen, ratón, pantalla). Cada
+## sistema vuelve a leer lo que le toca.
+@warning_ignore("unused_signal")
+signal settings_changed()
+
 # --- Economía e inventario (las emite GameState) ---
 
 ## El efectivo del jugador cambió; `amount` es el total nuevo, no la diferencia.
