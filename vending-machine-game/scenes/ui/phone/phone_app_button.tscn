@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/phone/phone_app_button.gd" id="1_app"]
+
+[node name="PhoneAppButton" type="VBoxContainer"]
+theme_override_constants/separation = 2
+script = ExtResource("1_app")
+
+[node name="IconButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_horizontal = 4
+icon_alignment = 1
+expand_icon = true
+
+[node name="NameLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1

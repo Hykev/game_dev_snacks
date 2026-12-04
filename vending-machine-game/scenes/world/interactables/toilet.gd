@@ -32,6 +32,9 @@ func _on_interacted(_by: Node) -> void:
 
 
 func _on_player_mode_changed(mode: int) -> void:
+	# Sacar el teléfono sentado no interrumpe el baño: sigue vaciando.
+	if mode == Player.Mode.PHONE:
+		return
 	if mode == Player.Mode.BATHROOM and _waiting_for_player:
 		_waiting_for_player = false
 		# Con el estómago vacío no hay nada que vaciar: se queda sentado

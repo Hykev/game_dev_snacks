@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/phone/phone.gd" id="1_phone"]
+[ext_resource type="Shader" path="res://assets/shaders/blur_dim.gdshader" id="2_blur"]
+[ext_resource type="PackedScene" path="res://scenes/ui/phone/phone_screen.tscn" id="3_screen"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
+shader = ExtResource("2_blur")
+shader_parameter/blur_amount = 2.5
+shader_parameter/brightness = 0.45
+
+[sub_resource type="BoxMesh" id="BoxMesh_body"]
+size = Vector3(0.072, 0.147, 0.008)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
+albedo_color = Color(0.13, 0.13, 0.15, 1)
+roughness = 0.35
+
+[sub_resource type="QuadMesh" id="QuadMesh_screen"]
+size = Vector2(0.065, 0.141)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_screen"]
+shading_mode = 0
+texture_filter = 0
+
+[node name="Phone" type="CanvasLayer"]
+script = ExtResource("1_phone")
+
+[node name="Blur" type="ColorRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_blur")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="View" type="SubViewportContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="PhoneViewport" type="SubViewport" parent="View"]
+own_world_3d = true
+transparent_bg = true
+handle_input_locally = false
+size = Vector2i(1280, 720)
+render_target_update_mode = 4
+
+[node name="PhoneCamera" type="Camera3D" parent="View/PhoneViewport"]
+unique_name_in_owner = true
+fov = 50.0
+near = 0.01
+far = 5.0
+
+[node name="Light" type="DirectionalLight3D" parent="View/PhoneViewport"]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 0, 0, 0)
+
+[node name="PeekPose" type="Marker3D" parent="View/PhoneViewport"]
+unique_name_in_owner = true
+position = Vector3(0.125, -0.128, -0.2)
+rotation_degrees = Vector3(-12, -8, 10)
+
+[node name="OpenPose" type="Marker3D" parent="View/PhoneViewport"]
+unique_name_in_owner = true
+position = Vector3(0, 0, -0.2)
+
+[node name="Phone" type="Node3D" parent="View/PhoneViewport"]
+unique_name_in_owner = true
+position = Vector3(0.125, -0.128, -0.2)
+
+[node name="Body" type="MeshInstance3D" parent="View/PhoneViewport/Phone"]
+mesh = SubResource("BoxMesh_body")
+surface_material_override/0 = SubResource("StandardMaterial3D_body")
+
+[node name="Screen" type="MeshInstance3D" parent="View/PhoneViewport/Phone"]
+unique_name_in_owner = true
+position = Vector3(0, 0, 0.0041)
+mesh = SubResource("QuadMesh_screen")
+material_override = SubResource("StandardMaterial3D_screen")
+
+[node name="ScreenViewport" type="SubViewport" parent="."]
+unique_name_in_owner = true
+disable_3d = true
+size = Vector2i(180, 390)
+render_target_update_mode = 4
+canvas_item_default_texture_filter = 0
+
+[node name="PhoneScreen" parent="ScreenViewport" instance=ExtResource("3_screen")]
+unique_name_in_owner = true

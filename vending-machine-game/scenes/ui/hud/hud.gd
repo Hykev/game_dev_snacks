@@ -18,7 +18,6 @@ const FULLNESS_COLOR_FULL := Color(0.9, 0.2, 0.2)
 @onready var _inventory_label: Label = %InventoryLabel
 @onready var _fullness_bar: ProgressBar = %FullnessBar
 @onready var _hint_label: Label = %HintLabel
-@onready var _clock_label: Label = %ClockLabel
 @onready var _shipping_label: Label = %ShippingLabel
 @onready var _toast_label: Label = %ToastLabel
 
@@ -43,8 +42,6 @@ func _ready() -> void:
 	_hint_label.hide()
 	EventBus.fullness_changed.connect(_on_fullness_changed)
 	_on_fullness_changed(GameState.fullness, GameState.MAX_FULLNESS)
-	EventBus.clock_changed.connect(_refresh_clock.unbind(1))
-	_refresh_clock()
 	EventBus.shipping_changed.connect(_refresh_shipping)
 	_refresh_shipping()
 	EventBus.notification_requested.connect(_show_toast)
@@ -120,12 +117,6 @@ func _on_machine_view_changed(at_tray: bool) -> void:
 		# Una sola línea corta: con más, la ayuda tapa la fila E de la máquina.
 		controls = tr("+ agrega · $ paga · < (vacío) quita el último · Clic der.: quitar · Ratón abajo: bandeja")
 	_hint_label.text = "%s · %s\n%s" % [_stand_up_key_name, tr("Alejarse"), controls]
-
-
-## Arriba a la izquierda: «Día 4 · 15:30» (GDD 11). Los días para el
-## próximo pago se agregarán con la deuda.
-func _refresh_clock() -> void:
-	_clock_label.text = tr("Día %d · %s") % [GameState.day, TimeManager.get_clock_text()]
 
 
 ## Barra de llenura: verde, naranja desde 80 y roja mientras esté «lleno»

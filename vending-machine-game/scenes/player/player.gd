@@ -17,6 +17,7 @@ enum Mode {
 	PANEL,     ## Un panel 2D abierto (depuración, resumen del día…).
 	BATHROOM,  ## Sentado en el baño: no camina, pero puede mirar alrededor.
 	MACHINE,   ## Frente a la máquina expendedora: cámara fija, ratón libre.
+	PHONE,     ## Teléfono en la mano (Tab): ratón libre para tocar las apps.
 }
 
 # Cuántos Interactable superpuestos revisa el rayo como máximo por frame.
@@ -82,6 +83,10 @@ var _seated_yaw := 0.0
 # Se recalculan solo al cambiar las opciones, no en cada movimiento.
 var _look_sensitivity := 0.0
 var _invert_y := false
+# El teléfono se saca desde caminar, la mesa, la máquina o el baño, y al
+# guardarlo se vuelve a ese mismo modo con la misma cámara.
+var _mode_before_phone: Mode = Mode.WALK
+var _camera_before_phone: Camera3D = null
 
 
 func _ready() -> void:
@@ -98,6 +103,7 @@ func _ready() -> void:
 	EventBus.sleepy_changed.connect(_on_sleepy_changed)
 	EventBus.player_place_requested.connect(_place_at)
 	EventBus.settings_changed.connect(_apply_settings)
+	EventBus.phone_put_away_requested.connect(put_away_phone)
 	_apply_settings()
 	_set_mode(Mode.WALK)
 
@@ -138,10 +144,13 @@ func _on_fullness_changed(_current: float, _maximum: float) -> void:
 	_fullness_speed_multiplier = FULL_SPEED_MULTIPLIER if GameState.is_full() else 1.0
 
 
-## El baño terminó solo: el jugador se levanta (si seguía sentado).
+## El baño terminó solo: el jugador se levanta (si seguía sentado). Si
+## estaba con el teléfono, se levanta al guardarlo.
 func _on_toilet_finished() -> void:
 	if _mode == Mode.BATHROOM:
 		_set_mode(Mode.WALK)
+	elif _mode == Mode.PHONE and _mode_before_phone == Mode.BATHROOM:
+		_mode_before_phone = Mode.WALK
 
 
 ## Único lugar donde se cambia de modo: decide cámara, ratón y avisa.
@@ -159,15 +168,19 @@ func _set_mode(new_mode: Mode, view_camera: Camera3D = null) -> void:
 		Mode.TABLE, Mode.MACHINE:
 			view_camera.make_current()
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		Mode.PANEL:
+		Mode.PANEL, Mode.PHONE:
+			# La cámara se queda como estaba (de pie, en la mesa…): solo se
+			# suelta el ratón para tocar la pantalla del teléfono.
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		Mode.BATHROOM:
 			# Misma cámara: solo se queda quieto mirando el "periódico".
 			_camera.make_current()
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# En el baño la cabeza baja como si estuviera sentado; en los demás modos
-	# vuelve a la altura de pie.
-	_animate_head_height(SEATED_HEAD_HEIGHT if new_mode == Mode.BATHROOM else _standing_head_height)
+	# vuelve a la altura de pie. Con el teléfono no se mueve (sentado en el
+	# baño sigue sentado).
+	if new_mode != Mode.PHONE:
+		_animate_head_height(SEATED_HEAD_HEIGHT if new_mode == Mode.BATHROOM else _standing_head_height)
 	# Fuera de CAMINAR no se interactúa con el mundo: ocultar «E · …».
 	if new_mode != Mode.WALK:
 		_set_current_interactable(null)
@@ -206,6 +219,17 @@ func _on_machine_view_requested(view_camera: Camera3D, stand_point: Node3D) -> v
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Teléfono (Tab): se saca desde cualquier modo con el jugador libre, y
+	# Tab o Q lo guardan. En un panel (resumen del día, depuración) no.
+	if event.is_action_pressed(&"phone") and _mode not in [Mode.PANEL, Mode.PHONE]:
+		_take_out_phone()
+		get_viewport().set_input_as_handled()
+		return
+	if _mode == Mode.PHONE:
+		if event.is_action_pressed(&"phone") or event.is_action_pressed(&"stand_up"):
+			put_away_phone()
+			get_viewport().set_input_as_handled()
+		return
 	match _mode:
 		Mode.WALK:
 			_handle_walk_input(event)
@@ -220,6 +244,19 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_mode(Mode.WALK)
 			else:
 				_handle_look(event)
+
+
+func _take_out_phone() -> void:
+	_mode_before_phone = _mode
+	_camera_before_phone = get_viewport().get_camera_3d()
+	_set_mode(Mode.PHONE)
+
+
+## Guarda el teléfono y vuelve a lo que estaba haciendo (Tab, Q o un clic
+## fuera de su pantalla).
+func put_away_phone() -> void:
+	if _mode == Mode.PHONE:
+		_set_mode(_mode_before_phone, _camera_before_phone)
 
 
 ## Mirar con el ratón: el movimiento del ratón no es una tecla, por eso se

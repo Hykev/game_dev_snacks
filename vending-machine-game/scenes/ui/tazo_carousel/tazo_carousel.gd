@@ -141,6 +141,8 @@ func _input(event: InputEvent) -> void:
 		_press(_pack_button)
 	elif event.is_action_pressed(&"tazo_recycle"):
 		_press(_recycle_button)
+	elif event.is_action_pressed(&"phone"):
+		pass  # El teléfono quedaría debajo del carrusel: primero se cierra con Q.
 	else:
 		return
 	get_viewport().set_input_as_handled()

@@ -90,6 +90,18 @@ bolsas de prueba para ver la proporción: **no se exporta**.
 Mesa 1,6 × 0,75 × 0,9 m. La superficie debe ser plana (los snacks usan física).
 Zona de comer = 75 % derecho, bandeja de tazos = 25 % izquierdo (`TazoTray`), con un borde bajo.
 
+### Teléfono (`phone`)
+
+Tipo iPhone, 7,2 × 14,7 × 0,8 cm. En el juego vive en su propio visor 3D encima de la escena (no en el apartamento).
+
+| Pieza | Para qué |
+| --- | --- |
+| `Body` | Cuerpo, marco y botones (unidos) |
+| `Screen` | Plano de la pantalla: UV de 0 a 1 que cubra exactamente la pantalla, mirando al frente. El juego le pega encima la imagen 2D de las apps |
+
+- La pantalla se dibuja a **180 × 390 px** (pixel art). Íconos de apps: cuadros de **32 × 32 px**.
+- Hoy la pantalla mide 6,5 × 14,1 cm (proporción 180:390). Si cambia, avisar para ajustar la resolución.
+
 ### Otros con interacción
 
 Cama, inodoro, puerta (con bandeja), caja de envío, repisa de álbumes, teléfono, TV, refrigerador,
@@ -102,3 +114,4 @@ ventana, bote de basura, mesa de noche (GDD sección 9). Se agregan aquí al emp
 | Apartamento (`apartment`) | Limpio, sin exportar | `art/blender/apartment.blend`. 8,38 × 6,81 m, paredes de 2,55 m (`Walls`); piso en Z = 0 y centro en el origen; escalas y rotaciones aplicadas; nombres en `PascalCase`. Habitaciones: dormitorio (−X, +Y), sala (+X, +Y), baño (−X, −Y), cocina (+X, −Y), entrada al centro de la pared −Y (`FrontDoor`). Muebles de packs gratuitos con licencia libre para juegos, sin texturas: placeholders hasta tener los originales. |
 | Máquina expendedora (`vending_machine`) | Base lista, en revisión (usuario) | `art/blender/vending_machine.blend`. Falta: correcciones del usuario y exportar el `.glb`. |
 | Mesa + sofá | Por hacer | |
+| Teléfono | Por hacer | Hoy es una caja gris en `scenes/ui/phone/phone.tscn` |

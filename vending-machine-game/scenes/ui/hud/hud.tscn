@@ -85,15 +85,6 @@ mouse_filter = 2
 horizontal_alignment = 2
 autowrap_mode = 3
 
-[node name="ClockLabel" type="Label" parent="."]
-unique_name_in_owner = true
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 236.0
-offset_bottom = 44.0
-mouse_filter = 2
-text = "Día 1 · 08:00"
-
 [node name="FullnessTitle" type="Label" parent="."]
 anchors_preset = 2
 anchor_top = 1.0

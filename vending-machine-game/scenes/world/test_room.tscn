@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://scenes/world/interactables/shipping_box.tscn" id="14_box"]
 [ext_resource type="PackedScene" path="res://scenes/ui/debug/debug_menu.tscn" id="15_debug"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause/pause_menu.tscn" id="16_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/phone/phone.tscn" id="17_phone"]
 
 [sub_resource type="Environment" id="Environment_room"]
 background_mode = 1
@@ -74,6 +75,8 @@ script = ExtResource("12_day_cycle")
 wake_point = NodePath("../Bed/WakePoint")
 
 [node name="HUD" parent="." unique_id=414677038 instance=ExtResource("2_hud")]
+
+[node name="Phone" parent="." instance=ExtResource("17_phone")]
 
 [node name="TazoCarousel" parent="." unique_id=58996579 instance=ExtResource("8_tazo_card")]
 

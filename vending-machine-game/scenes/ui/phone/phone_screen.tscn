@@ -1,0 +1,261 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/phone/phone_screen.gd" id="1_screen"]
+[ext_resource type="PackedScene" path="res://scenes/ui/phone/phone_app_button.tscn" id="2_app"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_island"]
+bg_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="PhoneScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_screen")
+
+[node name="Wallpaper" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.18, 0.15, 0.32, 1)
+
+[node name="StatusBar" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 20.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="StatusTime" type="Label" parent="StatusBar"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 4.0
+offset_right = 56.0
+offset_bottom = 18.0
+theme_override_font_sizes/font_size = 10
+text = "08:00"
+
+[node name="Island" type="Panel" parent="StatusBar"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -24.0
+offset_top = 5.0
+offset_right = 24.0
+offset_bottom = 17.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_island")
+
+[node name="Battery" type="Label" parent="StatusBar"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -42.0
+offset_top = 4.0
+offset_right = -10.0
+offset_bottom = 18.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 9
+text = "100%"
+horizontal_alignment = 2
+
+[node name="LockPage" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="DayLabel" type="Label" parent="LockPage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 24.0
+offset_bottom = 38.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 11
+text = "Día 1"
+horizontal_alignment = 1
+
+[node name="BigClock" type="Label" parent="LockPage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 34.0
+offset_bottom = 84.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 42
+text = "08:00"
+horizontal_alignment = 1
+
+[node name="HomePage" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="AppGrid" type="GridContainer" parent="HomePage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 10.0
+offset_top = 32.0
+offset_right = -10.0
+offset_bottom = 140.0
+grow_horizontal = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 10
+columns = 4
+
+[node name="Messages" parent="HomePage/AppGrid" instance=ExtResource("2_app")]
+layout_mode = 2
+size_flags_horizontal = 3
+app_id = &"messages"
+app_name = "Mensajes"
+color = Color(0.25, 0.75, 0.35, 1)
+
+[node name="TazoBay" parent="HomePage/AppGrid" instance=ExtResource("2_app")]
+layout_mode = 2
+size_flags_horizontal = 3
+app_id = &"tazobay"
+app_name = "TazoBay"
+color = Color(0.95, 0.6, 0.15, 1)
+
+[node name="FitBro" parent="HomePage/AppGrid" instance=ExtResource("2_app")]
+layout_mode = 2
+size_flags_horizontal = 3
+app_id = &"fitbro"
+app_name = "FitBro"
+color = Color(0.9, 0.25, 0.3, 1)
+
+[node name="CasaMart" parent="HomePage/AppGrid" instance=ExtResource("2_app")]
+layout_mode = 2
+size_flags_horizontal = 3
+app_id = &"casamart"
+app_name = "CasaMart"
+color = Color(0.25, 0.55, 0.95, 1)
+
+[node name="VendiMagic" parent="HomePage/AppGrid" instance=ExtResource("2_app")]
+layout_mode = 2
+size_flags_horizontal = 3
+app_id = &"vendimagic"
+app_name = "VendiMagic"
+color = Color(0.7, 0.35, 0.95, 1)
+
+[node name="BanCruel" parent="HomePage/AppGrid" instance=ExtResource("2_app")]
+layout_mode = 2
+size_flags_horizontal = 3
+app_id = &"bancruel"
+app_name = "BanCruel"
+color = Color(0.2, 0.2, 0.25, 1)
+
+[node name="Album" parent="HomePage/AppGrid" instance=ExtResource("2_app")]
+layout_mode = 2
+size_flags_horizontal = 3
+app_id = &"album"
+app_name = "Álbum"
+color = Color(0.95, 0.85, 0.2, 1)
+
+[node name="Settings" parent="HomePage/AppGrid" instance=ExtResource("2_app")]
+layout_mode = 2
+size_flags_horizontal = 3
+app_id = &"settings"
+app_name = "Ajustes"
+color = Color(0.55, 0.55, 0.6, 1)
+
+[node name="AppPage" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="AppTitle" type="Label" parent="AppPage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 28.0
+offset_bottom = 48.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 16
+text = "App"
+horizontal_alignment = 1
+
+[node name="Soon" type="Label" parent="AppPage"]
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -10.0
+offset_bottom = 10.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.75, 0.75, 0.8, 1)
+theme_override_font_sizes/font_size = 10
+text = "Próximamente"
+horizontal_alignment = 1
+
+[node name="HomeButton" type="Button" parent="AppPage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -36.0
+offset_top = -40.0
+offset_right = 36.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_font_sizes/font_size = 10
+text = "Inicio"
+
+[node name="HomeIndicator" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -30.0
+offset_top = -8.0
+offset_right = 30.0
+offset_bottom = -5.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.8)

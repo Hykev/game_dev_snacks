@@ -222,6 +222,11 @@ signal player_place_requested(point: Node3D)
 @warning_ignore("unused_signal")
 signal player_mode_changed(mode: int)
 
+## El teléfono pide guardarse (clic fuera de su pantalla). Lo guarda el
+## jugador, que es quien maneja los modos.
+@warning_ignore("unused_signal")
+signal phone_put_away_requested()
+
 ## El jugador empezó a mirar algo usable (prompt_text = "Sentarse", "Dormir"…)
 ## o dejó de mirarlo (prompt_text vacío). El HUD la usa para mostrar u ocultar
 ## la ayuda del centro de la pantalla.
