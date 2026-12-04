@@ -4,6 +4,10 @@ Este archivo es el puente entre la sesión de arte (Blender) y la de programaci�
 Ambas lo leen al empezar y lo actualizan cuando cambia algo que afecta a la otra.
 Estilo general: GDD sección 3 (low poly + texturas pixel art).
 
+**Flujo:** los modelos son originales. La sesión de arte hace la base (forma low poly, piezas con nombre,
+UV y una textura pixel art inicial) y el usuario la retoca a su gusto. Los muebles de packs gratuitos que
+hay en el apartamento son solo referencia de distribución y medidas: se reemplazan uno por uno.
+
 ## Exportar
 
 - Formato **glTF binario (`.glb`)**, uno por objeto, en `res://assets/models/<objeto>/<objeto>.glb`.
@@ -72,6 +76,6 @@ ventana, bote de basura, mesa de noche (GDD sección 9). Se agregan aquí al emp
 
 | Modelo | Estado | Notas |
 | --- | --- | --- |
-| Apartamento (`apartment`) | En progreso (usuario) | `art/blender/apartment.blend` (antes `escenario.blend` en OneDrive). Primera prueba del flujo Blender → Godot. Falta antes de exportar: piso en Z = 0 y origen en el centro, aplicar escalas/rotaciones, nombres en `PascalCase`, quitar texturas rotas (cowboy, vending machine) y revisar licencias de los packs de muebles. |
+| Apartamento (`apartment`) | Limpio, sin exportar | `art/blender/apartment.blend`. 8,38 × 6,81 m, paredes de 2,55 m (`Walls`); piso en Z = 0 y centro en el origen; escalas y rotaciones aplicadas; nombres en `PascalCase`. Habitaciones: dormitorio (−X, +Y), sala (+X, +Y), baño (−X, −Y), cocina (+X, −Y), entrada al centro de la pared −Y (`FrontDoor`). Muebles de packs gratuitos con licencia libre para juegos, sin texturas: placeholders hasta tener los originales. |
 | Máquina expendedora | Por hacer | |
 | Mesa + sofá | Por hacer | |
