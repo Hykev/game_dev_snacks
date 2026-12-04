@@ -7,7 +7,9 @@ Estilo general: GDD sección 3 (low poly + texturas pixel art).
 ## Exportar
 
 - Formato **glTF binario (`.glb`)**, uno por objeto, en `res://assets/models/<objeto>/<objeto>.glb`.
-  El `.blend` fuente va junto (`<objeto>.blend`) para poder editarlo después.
+- El `.blend` fuente va en **`art/blender/<objeto>.blend`** (raíz del repo, fuera de `vending-machine-game/`):
+  Godot 4 importa por su cuenta los `.blend` que encuentra en el proyecto, y así no lo hace dos veces.
+  Las copias `*.blend1` no se versionan (`.gitignore`). La copia del repo es la buena, no la de OneDrive.
 - **1 unidad = 1 metro.** Aplicar escala y rotación (Ctrl+A → All Transforms) antes de exportar.
 - Eje: Blender usa Z arriba; el exportador glTF lo convierte a Y arriba (dejar «+Y Up» activado).
   El **frente** del objeto mira a **−Y en Blender** (= +Z en Godot, hacia el jugador).
@@ -70,6 +72,6 @@ ventana, bote de basura, mesa de noche (GDD sección 9). Se agregan aquí al emp
 
 | Modelo | Estado | Notas |
 | --- | --- | --- |
-| Paredes del apartamento | En progreso (usuario) | Primera prueba del flujo Blender → Godot |
+| Apartamento (`apartment`) | En progreso (usuario) | `art/blender/apartment.blend` (antes `escenario.blend` en OneDrive). Primera prueba del flujo Blender → Godot. Falta antes de exportar: piso en Z = 0 y origen en el centro, aplicar escalas/rotaciones, nombres en `PascalCase`, quitar texturas rotas (cowboy, vending machine) y revisar licencias de los packs de muebles. |
 | Máquina expendedora | Por hacer | |
 | Mesa + sofá | Por hacer | |
