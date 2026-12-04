@@ -246,10 +246,9 @@ func _handle_walk_input(event: InputEvent) -> void:
 			if _mode == Mode.WALK and is_instance_valid(_current_interactable):
 				EventBus.interaction_prompt_changed.emit(_current_interactable.prompt_text)
 
-	# TEMPORAL hasta que exista el menú de pausa: Esc (acción integrada
-	# "ui_cancel") suelta el ratón, y un clic lo vuelve a capturar.
-	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# Si el ratón quedó libre al caminar (por ejemplo, al volver a la
+	# ventana con Alt+Tab), un clic lo vuelve a capturar. Esc ya no lo
+	# suelta: ahora abre el menú de pausa (PauseMenu).
 	elif event is InputEventMouseButton and event.is_pressed() \
 			and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

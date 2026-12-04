@@ -110,6 +110,15 @@ func new_game() -> void:
 	get_tree().reload_current_scene()
 
 
+## Guarda y cierra el juego (botón «Salir al escritorio» de la pausa).
+## get_tree().quit() no pasa por NOTIFICATION_WM_CLOSE_REQUEST, así que aquí
+## se guarda a mano; luego se evita guardar dos veces al cerrar.
+func save_and_quit() -> void:
+	save_game()
+	_skip_save_on_close = true
+	get_tree().quit()
+
+
 ## Depuración: borra los archivos de TODAS las ranuras y cierra el juego sin
 ## guardar. Al abrirlo de nuevo empieza de cero (sin tener que buscar los
 ## archivos en %APPDATA%). Se cierra porque, si siguiera abierto, al salir

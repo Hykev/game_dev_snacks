@@ -13,7 +13,11 @@ El loop completo comprar → comer → tazo → vender → baño → dormir → 
 Los modelos finales se hacen en paralelo en una sesión aparte con Blender; las reglas compartidas están en `docs/arte.md`.
 El prototipo sigue en gris en este orden (cada punto se parte en pasos chicos al empezarlo):
 
-1. **Menú de pausa (Esc)** — GDD 11 «Pantallas»: Continuar, Opciones, Guardar y salir al menú, Salir al escritorio. Pausa el árbol y el reloj. Opciones mínimas al inicio (volumen por bus, sensibilidad, pantalla completa); el resto crece después.
+1. **Menú de pausa (Esc)** — GDD 11 «Pantallas».
+   1. **Hecho:** `scenes/ui/pause/` con acción `pause` (Esc / Start). Pausa todo el árbol (física, animaciones y el reloj de `TimeManager`) sin cambiar el modo del jugador; al continuar, el ratón vuelve a como estaba. Continuar y «Guardar y salir al escritorio» (`SaveManager.save_and_quit`); fondo borroso. Con F1 abierto, Esc cierra la depuración. Esc ya no suelta el ratón al caminar (un clic lo recaptura si se soltó por Alt+Tab).
+   2. **Siguiente:** Opciones mínimas (volumen por bus, sensibilidad del ratón, pantalla completa) guardadas en `user://settings.cfg`, aparte de las ranuras.
+   3. «Guardar y salir al menú»: desactivado hasta que exista el menú principal.
+   - Ideas: pausar solo al perder el foco de la ventana.
 2. **Teléfono (Tab)** — GDD 11 «El teléfono»: la cámara baja y aparece el teléfono con la pantalla de inicio; el reloj **no** se pausa. Apps que aparecen poco a poco y globo rojo de «nuevo».
    1. Teléfono base con apps vacías.
    2. Mejoras como datos: `UpgradeData` (.tres en `data/upgrades/`, costo `C(n) = base · rⁿ`, desbloqueo por capítulo o por otra mejora), compra en `GameState`, `Stats` calcula los efectos. Apps FitBro, CasaMart, TazoBay y VendiMagic (✦) con las mejoras del capítulo 1 primero (GDD 8).
@@ -49,7 +53,6 @@ Se hace por pasos (GDD 5.1):
 
 - `meta.json` para los Ecos (cuando existan) y menú principal con 3 ranuras (hoy siempre ranura 1, se carga sola al iniciar).
 - Para empezar de cero: menú de depuración (F1) → «Nueva partida» (ranura actual) o «Borrar TODOS los guardados y cerrar» (todas las ranuras; cierra sin volver a guardar).
-- **Menú de pausa (Esc):** aún no existe (punto 1 de la hoja de ruta). Hoy Esc solo suelta el ratón y F1 puede pausar el reloj.
 - Caja de envío: capacidad 5 (`GameState.SHIPPING_BOX_CAPACITY`, TEMPORAL). Futura rama de mejoras para agrandarla.
 - Al cargar, el jugador aparece en su posición inicial de la escena (no se guardan posiciones).
 - Envíos: falta la bandeja animada de la puerta, publicar desde la app TazoBay del teléfono, las notas del repartidor y las mejoras (Recolección a Domicilio, Repartidor Puntual, Venta Instantánea).
