@@ -41,6 +41,12 @@ func _ready() -> void:
 	_invert_check.toggled.connect(_on_invert_toggled)
 	_fullscreen_check.toggled.connect(_on_fullscreen_toggled)
 	_back_button.pressed.connect(close)
+	# Con el juego dentro del editor (pestaña «Game») la ventana es del
+	# editor y Godot ignora la pantalla completa. Se desactiva para no
+	# parecer roto; en el juego exportado o abierto aparte sí funciona.
+	if Engine.is_embedded_in_editor():
+		_fullscreen_check.disabled = true
+		_fullscreen_check.tooltip_text = tr("No disponible con el juego dentro del editor")
 
 
 ## Muestra el panel con los valores actuales.
